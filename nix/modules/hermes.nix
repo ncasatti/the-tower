@@ -41,7 +41,14 @@ let
   # pkgs.hermes-agent is the overlay alias (minimal build). Add only the
   # dependency groups a phase needs; `anthropic` = the Claude/Anthropic SDK
   # (initializes the provider; calling Claude still needs an API key/auth).
+  # Upstream defaults `version` to "0.0.0" (pyproject is unversioned), so the
+  # install stamp reports baseVersion 0.0.0 and every plugin `requires_hermes`
+  # gate fails (e.g. claude-subscription-directsdk needs >=0.21.4). Keep in
+  # sync with the hermes-agent `ref` in flake.nix.
+  hermesVersion = "0.23.4";
+
   hermesPkg = pkgs.hermes-agent.override {
+    version = hermesVersion;
     extraDependencyGroups = [
       "anthropic"
       "messaging"
@@ -101,6 +108,12 @@ in
   # ── Services (gateway + web dashboard) ────────────────────────────────
   services.hermes-agent = {
     enable = true;
+
+    # Same package the module would pick by default (upstream full build), only
+    # with the real version stamped so gateway-loaded plugins pass their gates.
+    package = inputs.hermes-agent.packages.${pkgs.stdenv.hostPlatform.system}.default.override {
+      version = hermesVersion;
+    };
 
     # Config (model, TTS, STT, display, capabilities) is fully mutable —
     # managed via UI / Syncthing, not declared here. Only host-specific
