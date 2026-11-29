@@ -132,7 +132,9 @@ in
     # Kanban workers / background processes into restart-safe scopes.
     # Without it on PATH the probe fails and every Kanban dispatch is
     # deferred with "cannot create restart-safe systemd scope".
-    extraPackages = [ pkgs.systemd ];
+    # claude-code: the claude-subscription-directsdk provider plugin spawns
+    # `claude`; the unit PATH does not include the HM profile.
+    extraPackages = [ pkgs.systemd pkgs.claude-code ];
 
     # Web dashboard + backend API (JSON-RPC/WS on :9119) — starts as
     # systemd.user.services.hermes-backend
