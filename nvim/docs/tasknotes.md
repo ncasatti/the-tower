@@ -179,7 +179,7 @@ Invalidates the caches and forces a full rebuild on the next call.
 ### Picker size
 Every TaskNotes picker picks its size when it opens (`ui.list_layout()`,
 `ui.preview_layout()`). On a screen narrower than 140 columns or shorter
-than 32 lines (a laptop: `127x26`) it takes the whole editor, and a picker
+than 32 lines (a laptop: `127x26`) it takes the whole editor (minus the global picker margin, see `lua/plugins/snacks/picker.lua`), and a picker
 with a preview splits it half and half. Larger screens keep the centered
 float, with the preview at 40% of it. On a portrait screen (fewer columns
 than twice the lines, e.g. a vertical monitor) the preview goes below the

@@ -64,7 +64,7 @@ nvim/
 | `lsp/` | Mason + native LSP, per-server configs, go.nvim, mason-tools |
 | `navigation/` | Oil, Harpoon, goto-preview |
 | `python/` | Iron (REPL), Pyworks (Jupyter/Molten) |
-| `snacks/` | Snacks.nvim — dashboard, picker, scroll, dim, zen, styles, keys |
+| `snacks/` | Snacks.nvim — dashboard, picker (every float picker: square borders, 2-column / 1-row margin from the screen edges, `layout.config` in `picker.lua`), scroll, dim, zen, styles, keys |
 | `testing/` | Neotest |
 | `themes/` | Ayu |
 | `ui/` | Lualine, Noice, which-key, twilight, colorizer, toggleterm |
