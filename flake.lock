@@ -25,11 +25,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1792350710,
-        "narHash": "sha256-39x1qe0D8z58F+UdHinDu1iwmYSzradWw8C5T/14RJs=",
+        "lastModified": 1795905617,
+        "narHash": "sha256-HcIHpb62DD7hi2wA9AvByKJL5YWumkbhTL902nnQMXM=",
         "owner": "Hy4ri",
         "repo": "antigravity-flake",
-        "rev": "6d2a4560693ac352a3739920876d307f0a1738dd",
+        "rev": "d621e1f02c09079e3b6d878f9f6af8985870174a",
         "type": "github"
       },
       "original": {
@@ -243,11 +243,11 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1792094642,
-        "narHash": "sha256-zp8ToDMnqZcu4o4IH9pdwXFXGp7yLm/M0dEnNWnyd7I=",
+        "lastModified": 1795761588,
+        "narHash": "sha256-lyvlcjA/bJySrgwKiEoIYFNkDJM6aOck6/9gGRm9He4=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "fe13242281a67641c0102cdb1087f0ebe586c7df",
+        "rev": "78cc855faf4382e44b781c23bf9f456b924ef0e2",
         "type": "github"
       },
       "original": {
@@ -347,11 +347,11 @@
         "nixpkgs": "nixpkgs_5"
       },
       "locked": {
-        "lastModified": 1794511720,
-        "narHash": "sha256-9AlSIiMUTvvXZf6HVAjcJ5CFFXMi9FjLygdxhhoC3rk=",
+        "lastModified": 1795815550,
+        "narHash": "sha256-etYGe8yMMg5CPYrdqGi6cXRtpP6KyWSif7JG8Z1GrDM=",
         "ref": "refs/heads/main",
-        "rev": "708513c8748418dfb428a23a51ccf2f39b1feb72",
-        "revCount": 58,
+        "rev": "8a5795926da8f895697d479d6acc173df4c1fbb0",
+        "revCount": 87,
         "type": "git",
         "url": "file:///home/flyn/.the-grid/systems/github/pylon"
       },
