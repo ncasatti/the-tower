@@ -10,6 +10,8 @@
 --   2. On the same screen the list + preview picker takes the whole
 --      editor and gives the preview half of the width.
 --   3. On a large screen (200x50) both keep the previous float layout.
+--   5. On a portrait screen (taller than wide: 95x60, the vertical
+--      monitor) the preview goes below the list, at the editor width.
 --   4. No TaskNotes picker hard-codes its layout: every one goes through
 --      ui.list_layout() / ui.preview_layout().
 --
@@ -126,6 +128,38 @@ local preview_width = vim.api.nvim_win_get_width(picker.preview.win.win)
 local _, list_width = visible_rows(picker)
 assert_true(preview_width >= 55, "127x26: the preview is about half the editor (" .. preview_width .. ")")
 assert_true(list_width >= 55, "127x26: the list keeps about half the editor (" .. list_width .. ")")
+picker:close()
+
+-- ──────────────────────────────────────────────────────────────────────
+-- 5. Portrait screen: the preview sits below the list
+-- ──────────────────────────────────────────────────────────────────────
+for _, size in ipairs({ { 95, 60 }, { 150, 90 } }) do
+	screen(size[1], size[2])
+	local label = size[1] .. "x" .. size[2]
+	picker = open(ui.preview_layout(), true)
+	local list_win, preview_win = picker.list.win.win, picker.preview.win.win
+	local list_pos = vim.api.nvim_win_get_position(list_win)
+	local preview_pos = vim.api.nvim_win_get_position(preview_win)
+	assert_true(preview_pos[1] > list_pos[1] + vim.api.nvim_win_get_height(list_win), label .. ": the preview is below the list")
+	assert_true(
+		math.abs(vim.api.nvim_win_get_width(preview_win) - vim.api.nvim_win_get_width(list_win)) <= 2,
+		label .. ": the preview spans the list width"
+	)
+	assert_true(
+		vim.api.nvim_win_get_height(preview_win) > vim.api.nvim_win_get_height(list_win),
+		label .. ": the preview gets most of the height"
+	)
+	picker:close()
+end
+
+-- The notebook (landscape) keeps the preview on the right.
+screen(127, 26)
+picker = open(ui.preview_layout(), true)
+assert_true(
+	vim.api.nvim_win_get_position(picker.preview.win.win)[1] < vim.api.nvim_win_get_position(picker.list.win.win)[1]
+		and vim.api.nvim_win_get_position(picker.preview.win.win)[2] > vim.api.nvim_win_get_position(picker.list.win.win)[2],
+	"127x26: the preview stays beside the list"
+)
 picker:close()
 
 -- ──────────────────────────────────────────────────────────────────────

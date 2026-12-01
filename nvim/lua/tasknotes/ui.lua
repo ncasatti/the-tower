@@ -63,6 +63,16 @@ function M.is_compact()
 	return vim.o.columns < M.compact_columns or vim.o.lines < M.compact_lines
 end
 
+-- A portrait screen (the vertical monitor) is taller than wide. A cell is
+-- about twice as tall as wide, so that is fewer columns than 2 x lines.
+-- There the preview goes below the list instead of beside it; the list
+-- keeps this share of the height.
+M.portrait_list_height = 0.35
+
+function M.is_portrait()
+	return vim.o.columns < 2 * vim.o.lines
+end
+
 -- Layout for a list-only picker (values, keys, options, templates).
 function M.list_layout()
 	local layout = { hidden = { "preview" } }
@@ -75,9 +85,18 @@ end
 -- Layout for a list + preview picker (notes and tasks).
 function M.preview_layout()
 	local layout = vim.deepcopy(M.picker_view.layout)
+	if M.is_portrait() then
+		-- Preview below the list, both at the full width.
+		local list_box = layout.layout[1]
+		list_box.height = M.portrait_list_height
+		local preview = layout.layout[2]
+		preview.width = nil
+		layout.layout.box = "vertical"
+	elseif M.is_compact() then
+		layout.layout[2].width = 0.5
+	end
 	if M.is_compact() then
 		layout.fullscreen = true
-		layout.layout[2].width = 0.5
 	end
 	return layout
 end
