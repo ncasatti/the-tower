@@ -120,6 +120,25 @@ assert_true(height >= #TAGS, string.format("127x26: the list shows all %d tags (
 assert_true(width >= 120, "127x26: the list takes the editor width (" .. width .. ")")
 picker:close()
 
+-- 1b. Narrow pane (herdr with its sidebar: 101x27, below Snacks' 120
+--     columns): the first row sits below the search box, not under its
+--     separator. Snacks' "vertical" preset put the list one row too high
+--     and hid the first tag.
+for _, size in ipairs({ { 101, 27 }, { 90, 24 } }) do
+	screen(size[1], size[2])
+	local label = size[1] .. "x" .. size[2]
+	for _, case in ipairs({ { "list", ui.list_layout, false }, { "preview", ui.preview_layout, true } }) do
+		picker = open(case[2](), case[3])
+		local input_row = vim.api.nvim_win_get_position(picker.input.win.win)[1]
+		local list_row = vim.api.nvim_win_get_position(picker.list.win.win)[1]
+		assert_equal(list_row, input_row + 2, label .. " " .. case[1] .. ": the list starts below the search separator")
+		local list_height = vim.api.nvim_win_get_height(picker.list.win.win)
+		assert_true(list_row + list_height <= vim.o.lines, label .. " " .. case[1] .. ": the list fits the screen")
+		picker:close()
+	end
+end
+screen(127, 26)
+
 -- ──────────────────────────────────────────────────────────────────────
 -- 2. Small screen: the preview gets half of the width
 -- ──────────────────────────────────────────────────────────────────────

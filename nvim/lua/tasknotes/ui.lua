@@ -74,8 +74,12 @@ function M.is_portrait()
 end
 
 -- Layout for a list-only picker (values, keys, options, templates).
+-- The "default" preset is pinned: below 120 columns Snacks switches to
+-- its "vertical" preset, whose list starts one row too high (under the
+-- search separator) when the preview is hidden, so the first row was
+-- lost in a narrow pane (herdr with its sidebar).
 function M.list_layout()
-	local layout = { hidden = { "preview" } }
+	local layout = { preset = "default", hidden = { "preview" } }
 	if M.is_compact() then
 		layout.fullscreen = true
 	end
