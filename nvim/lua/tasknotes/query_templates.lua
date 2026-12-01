@@ -16,6 +16,7 @@
 -- near-duplicate ones.
 
 local query = require("tasknotes.query")
+local ui = require("tasknotes.ui")
 
 local M = {}
 
@@ -177,7 +178,7 @@ function M.open()
 		items = items,
 		format = "text",
 		preview = "none",
-		layout = { hidden = { "preview" } },
+		layout = ui.list_layout(),
 		confirm = function(picker, item)
 			picker:close()
 			if item and item.template then

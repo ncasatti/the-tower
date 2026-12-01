@@ -366,7 +366,7 @@ M.edit_fields._show = function(id, task, patch, buf)
 		items = items,
 		format = "text",
 		preview = "none",
-		layout = { hidden = { "preview" } },
+		layout = ui.list_layout(),
 		confirm = function(picker, item)
 			picker:close()
 			if not item or item.action == "noop" then
@@ -463,7 +463,7 @@ M.edit_fields._pick_option = function(id, task, patch, field, buf, on_done)
 		items = items,
 		format = ui.color_format,
 		preview = "none",
-		layout = { hidden = { "preview" } },
+		layout = ui.list_layout(),
 		confirm = function(picker, item)
 			confirmed = true
 			picker:close()
@@ -535,7 +535,7 @@ M.edit_fields._pick_multi = function(id, task, patch, field, buf, on_done)
 		items = items,
 		format = "text",
 		preview = "none",
-		layout = { hidden = { "preview" } },
+		layout = ui.list_layout(),
 		on_show = function(picker)
 			-- Pre-mark items whose value is already in the effective set,
 			-- so the user sees them with the native dot and can Tab them
@@ -602,7 +602,7 @@ M.edit_fields._pick_date = function(id, task, patch, field, buf, on_done)
 		items = items,
 		format = "text",
 		preview = "none",
-		layout = { hidden = { "preview" } },
+		layout = ui.list_layout(),
 		confirm = function(picker, item)
 			confirmed = true
 			picker:close()
@@ -680,7 +680,7 @@ M.edit_fields._pick_time = function(id, task, patch, field, date_str, buf, on_do
 		items = items,
 		format = "text",
 		preview = "none",
-		layout = { hidden = { "preview" } },
+		layout = ui.list_layout(),
 		confirm = function(picker, item)
 			confirmed = true
 			picker:close()

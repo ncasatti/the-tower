@@ -233,7 +233,7 @@ M.query_builder._show_fields = function(query)
 		items = items,
 		format = "text",
 		preview = "none",
-		layout = { hidden = { "preview" } },
+		layout = ui.list_layout(),
 		confirm = function(picker, item)
 			picker:close()
 			if not item or item.action == "noop" then
@@ -324,7 +324,7 @@ M.query_builder._pick_multi = function(query, field, options, label)
 		items = items,
 		format = ui.color_format,
 		preview = "none",
-		layout = { hidden = { "preview" } },
+		layout = ui.list_layout(),
 		confirm = function(picker)
 			confirmed = true
 			local selected = picker:selected({ fallback = true })
@@ -359,7 +359,7 @@ M.query_builder._pick_date = function(query, field)
 		items = items,
 		format = "text",
 		preview = "none",
-		layout = { hidden = { "preview" } },
+		layout = ui.list_layout(),
 		confirm = function(picker, item)
 			confirmed = true
 			picker:close()

@@ -70,7 +70,7 @@ point. The lazy spec under `lua/plugins/writing/` does nothing but `require` it.
 | `card` | The inline task card: a `Context` rendered as extmark virtual lines under the frontmatter |
 | `frontmatter` | Hidden frontmatter: the rows above the closing `---` concealed with a `conceal_lines` extmark |
 | `panel` | The task info side panel: shows and edits the task properties in a right-hand split |
-| `ui` | Shared Snacks picker view, the live-color engine, status/priority rank tables, row formatter |
+| `ui` | Shared Snacks picker view and its screen-size layouts, the live-color engine, status/priority rank tables, row formatter |
 | `pickers` | The `Key → Value → File` drill-down + status/tag shortcuts + the vault tag browser |
 | `query` | Filter builder, the API-backed task finder, and the interactive query builder |
 | `query_templates` | Pre-canned date filters (today / overdue) reachable via `oq` |
@@ -175,6 +175,13 @@ write the open task buffer is auto-reloaded (with an unsaved-changes guard).
 
 ### Refresh — `owr`
 Invalidates the caches and forces a full rebuild on the next call.
+
+### Picker size
+Every TaskNotes picker picks its size when it opens (`ui.list_layout()`,
+`ui.preview_layout()`). On a screen narrower than 140 columns or shorter
+than 32 lines (a laptop: `127x26`) it takes the whole editor, and a picker
+with a preview splits it half and half. Larger screens keep the centered
+float, with the preview at 40% of it.
 
 ## Inline task card
 

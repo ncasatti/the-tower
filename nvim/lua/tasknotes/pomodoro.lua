@@ -13,6 +13,7 @@
 local config = require("tasknotes.config")
 local api = require("tasknotes.api")
 local util = require("tasknotes.util")
+local ui = require("tasknotes.ui")
 
 local M = {}
 
@@ -141,7 +142,7 @@ function M.panel()
 		items = items,
 		format = "text",
 		preview = "none",
-		layout = { hidden = { "preview" } },
+		layout = ui.list_layout(),
 		confirm = function(picker, item)
 			picker:close()
 			if not item or item.action == "noop" then
@@ -350,7 +351,7 @@ function M.show_active()
 		items = items,
 		format = "text",
 		preview = "none",
-		layout = { hidden = { "preview" } },
+		layout = ui.list_layout(),
 		confirm = function(picker, item)
 			picker:close()
 			if item and item.task_id then

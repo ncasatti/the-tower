@@ -49,6 +49,39 @@ M.picker_view = {
 	},
 }
 
+-- ──────────────────────────────────────────────────────────────────────
+-- Picker size, chosen each time a picker opens. On a small screen (the
+-- notebook: 127x26) Snacks' default float (80% of the editor) cut the
+-- tag list short and squeezed the preview, so below either threshold
+-- the pickers take the whole editor and the preview gets half of it.
+-- Wider and taller screens keep the float layouts.
+-- ──────────────────────────────────────────────────────────────────────
+M.compact_columns = 140
+M.compact_lines = 32
+
+function M.is_compact()
+	return vim.o.columns < M.compact_columns or vim.o.lines < M.compact_lines
+end
+
+-- Layout for a list-only picker (values, keys, options, templates).
+function M.list_layout()
+	local layout = { hidden = { "preview" } }
+	if M.is_compact() then
+		layout.fullscreen = true
+	end
+	return layout
+end
+
+-- Layout for a list + preview picker (notes and tasks).
+function M.preview_layout()
+	local layout = vim.deepcopy(M.picker_view.layout)
+	if M.is_compact() then
+		layout.fullscreen = true
+		layout.layout[2].width = 0.5
+	end
+	return layout
+end
+
 -- Resolves the filter-options payload used by the rank/color tables.
 -- opts.cached_only → read api's TTL cache directly (no HTTP); an empty
 -- cache yields nil, which the callers render as empty tables.

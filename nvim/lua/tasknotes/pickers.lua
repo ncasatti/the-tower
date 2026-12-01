@@ -92,7 +92,7 @@ function M.pick_file(key, value, from_shortcut, source)
 		format = ui.task_row_format,
 		preview = "file",
 		-- Shared layout (0.4 preview) + nav keys (<Tab> dive / <Esc> back).
-		layout = ui.picker_view.layout,
+		layout = ui.preview_layout(),
 		win = ui.picker_view.win,
 		confirm = function(picker, item)
 			confirmed = true
@@ -160,7 +160,7 @@ function M.pick_value(key, from_shortcut, source)
 		items = items,
 		format = "text",
 		preview = "none",
-		layout = { hidden = { "preview" } },
+		layout = ui.list_layout(),
 		confirm = function(picker, item)
 			confirmed = true
 			picker:close()
@@ -223,7 +223,7 @@ function M.pick_key()
 			items = items,
 			format = "text",
 			preview = "none",
-			layout = { hidden = { "preview" } },
+			layout = ui.list_layout(),
 			confirm = function(picker, item)
 				picker:close()
 				if item then
@@ -281,7 +281,7 @@ function M.note_search()
 			items = items,
 			format = "text",
 			preview = "file",
-			layout = ui.picker_view.layout,
+			layout = ui.preview_layout(),
 			win = ui.picker_view.win,
 			confirm = function(picker, item)
 				confirmed = true
@@ -337,7 +337,7 @@ function M.note_search()
 			items = items,
 			format = "text",
 			preview = "none",
-			layout = { hidden = { "preview" } },
+			layout = ui.list_layout(),
 			confirm = function(picker, item)
 				picker:close()
 				if item then
