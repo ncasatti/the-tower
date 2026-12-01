@@ -160,7 +160,6 @@ function M.ensure()
 		return
 	end
 
-	local t_start = vim.fn.reltime()
 	local now = os.time()
 
 	local all_tasks = overlay_pending(api.query_tasks(nil) or {})
@@ -171,11 +170,6 @@ function M.ensure()
 	M.last_full_scan = now
 	M.generation = M.generation + 1
 
-	local elapsed = vim.fn.reltimestr(vim.fn.reltime(t_start))
-	vim.notify(
-		string.format("TaskNotes: cache refreshed from API (%d files, %ss)", #all_tasks, elapsed),
-		vim.log.levels.DEBUG
-	)
 	fire_refreshed()
 end
 

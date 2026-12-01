@@ -387,4 +387,17 @@ for _, n in ipairs(notifications) do
 end
 assert_no_errors("unusable payload")
 
+-- A routine refresh is silent: the cache refreshes on every picker and
+-- note it serves, and a notice each time covered the pickers.
+for i = #notifications, 1, -1 do
+	notifications[i] = nil
+end
+cache.last_full_scan = 0
+cache.ensure()
+assert_equal(cache.last_full_scan > 0, true, "ensure() refreshes a stale cache")
+for _, n in ipairs(notifications) do
+	assert(not tostring(n.msg):find("cache refreshed", 1, true), "a routine refresh shows no notice: " .. tostring(n.msg))
+end
+assert_no_errors("silent refresh")
+
 print("tasknotes cache async: ok")
