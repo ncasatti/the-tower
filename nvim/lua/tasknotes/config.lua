@@ -6,6 +6,11 @@
 
 local M = {
 	vault_path = vim.fn.expand("~/.the-grid/zettelkasten"),
+	-- Vaults with their own whole-vault index (<leader>ok / <leader>ot follow
+	-- the vault of the current note). Shared with obsidian.nvim's workspaces.
+	vaults = vim.tbl_map(function(v)
+		return v.path
+	end, require("config.vaults").list),
 	tasks_folder = "TaskNotes/Tasks",
 	api_url = "http://localhost:8080/api",
 	-- API auth token. TaskNotes' HTTP API now requires a bearer token (set

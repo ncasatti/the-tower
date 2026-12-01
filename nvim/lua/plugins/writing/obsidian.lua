@@ -39,11 +39,13 @@ return {
 		{ "<leader>ov", "<cmd>Obsidian open<cr>", desc = "Open in Obsidian App" },
 	},
 	config = function(_, opts)
+		-- The vault paths live in config.vaults, shared with TaskNotes.
+		local vaults = require("config.vaults")
 		require("obsidian").setup({
 			workspaces = {
 				{
-					name = "Zettelkasten",
-					path = vim.fn.expand("~/.the-grid/zettelkasten/"),
+					name = vaults.zettelkasten.name,
+					path = vaults.zettelkasten.path,
 					-- Per-workspace overrides deep-merge into the global opts when this
 					-- vault is active. notes_subdir/templates.subdir MUST be strings —
 					-- passing a function makes obsidian.nvim tostring() it into a literal
@@ -54,8 +56,8 @@ return {
 					},
 				},
 				{
-					name = "Agents",
-					path = vim.fn.expand("~/.local/share/the-grid/"),
+					name = vaults.agents.name,
+					path = vaults.agents.path,
 					-- No overrides: Agents inherits the global defaults (no notes_subdir,
 					-- no templates.subdir) so obsidian.nvim never pre-creates those dirs.
 				},

@@ -25,11 +25,11 @@ API-driven via TaskNotes HTTP API (`localhost:8080/api`). Plugin disables itself
 
 ### Search / filter
 
-- `<leader>ok` — Search by frontmatter key, whole vault (3-stage drill-down: key → value → file)
+- `<leader>ok` — Search by frontmatter key in the current note's vault (3-stage drill-down: key → value → file)
 - `<leader>or` — Force refresh of local cache + API caches, reload templates
 - `<leader>os` — Filter tasks by status (shortcut into stage 2)
 - `<leader>ow` — Filter tasks by tag (shortcut into stage 2)
-- `<leader>ot` — Search notes by tag, whole vault
+- `<leader>ot` — Search notes by tag in the current note's vault
 - `<leader>oq` — Query templates (Snacks picker: Today / Overdue / Week / Month)
 - `<leader>oQ` — Interactive query builder (field-selector with multi-select, inclusive date bounds)
 

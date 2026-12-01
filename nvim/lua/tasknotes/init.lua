@@ -113,6 +113,8 @@ function M.setup(opts)
 	-- The hidden frontmatter shares the same augroup, so it attaches
 	-- last (the card creates the group with clear = true).
 	frontmatter.attach()
+	-- Saved notes are re-read into their vault's index (<leader>ok/ot).
+	cache.notes.attach()
 end
 
 return M

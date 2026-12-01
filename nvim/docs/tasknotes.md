@@ -47,9 +47,15 @@ Snacks pickers from the index.
   | Filter options | 300s | `GET /api/filter-options` |
   | Task paths | 60s | API |
 
-- **The one real filesystem scan.** The vault-wide tag browser (`ot`) is the only
-  feature that reads the disk directly: an async, chunked scan of the vault
-  (`~/.the-grid/zettelkasten`) over **all** notes, not just tasks.
+- **The one real filesystem scan.** The whole-vault searches (`ok`, `ot`) are
+  the only features that read the disk directly: an async, chunked scan of the
+  frontmatter of **all** notes of a vault, not just tasks. There is one index per
+  vault in `vaults` (the list shared with obsidian.nvim, `lua/config/vaults.lua`):
+  the searches use the vault of the current note (from the dashboard or another
+  non-file buffer, the vault of the working directory; else `vault_path`). Each
+  index is built on first use, lives in memory for the session, and re-reads a
+  note when it is saved (`BufWritePost`), so new tags and keys show up without
+  `or`. Tags written in the note body (`#tag`) are not indexed.
 - **Live filter options.** Statuses, priorities, contexts, projects and tags —
   plus their colors, icons and display order — come live from
   `GET /api/filter-options`. Nothing is hardcoded.
@@ -65,7 +71,7 @@ point. The lazy spec under `lua/plugins/writing/` does nothing but `require` it.
 | `config` | Tunables — the single source of truth (paths, API URL, TTLs, row glyphs) |
 | `api` | HTTP client for the REST API + the TTL'd API caches (filter-options, task paths) |
 | `util` | Pure helpers (date math, due/scheduled formatting, path↔id) — no Snacks/API at load |
-| `cache` | Task index (API-sourced, TTL-gated) + the whole-vault notes index (FS-scanned, `ot`) |
+| `cache` | Task index (API-sourced, TTL-gated) + one whole-vault notes index per vault (FS-scanned, `ok`/`ot`, updated on save) |
 | `context` | Task context builder — parents, subtasks, progress and checklist counts for one task |
 | `card` | The inline task card: a `Context` rendered as extmark virtual lines under the frontmatter |
 | `frontmatter` | Hidden frontmatter: the rows above the closing `---` concealed with a `conceal_lines` extmark |
@@ -94,10 +100,10 @@ All bindings are **flat under `<leader>o`** (no chord sub-trees). Registered in
 
 | Key | Action | What it does |
 |-----|--------|--------------|
-| `ok` | **Search** | Whole-vault 3-stage drill-down: frontmatter **Key → Value → File** (preview; opens on `<CR>`) |
+| `ok` | **Search** | 3-stage drill-down over the current note's vault: frontmatter **Key → Value → File** (preview; opens on `<CR>`) |
 | `os` | **Filter: status** | Pick a status, list matching tasks |
 | `ow` | **Filter: tag** | Pick a tag, list matching tasks |
-| `ot` | **Tag browser** | Vault-wide two-stage **Tag → Notes** over all notes (the only real FS scan) |
+| `ot` | **Tag browser** | Two-stage **Tag → Notes** over all notes of the current note's vault |
 | `oq` | **Query templates** | Snacks picker: Today / Overdue / Week / Month |
 | `oQ` | **Query builder** | Interactive multi-field filter (multi-select via `<Tab>`, inclusive date ranges) |
 | `on` | **New task** | Natural-language quick-add (`POST /api/nlp/create`) |
@@ -116,7 +122,8 @@ All bindings are **flat under `<leader>o`** (no chord sub-trees). Registered in
 ## Workflows
 
 ### Search a task by any frontmatter field — `ok`
-Three-stage Snacks drill-down: pick a frontmatter **key** → pick a **value** for
+Three-stage Snacks drill-down over the vault of the current note (the picker
+title names it): pick a frontmatter **key** → pick a **value** for
 that key → pick the **file** (with preview, opens on `<CR>`). Each stage can step
 back to the previous one on close.
 
@@ -125,8 +132,8 @@ Single-stage pickers fed by live `filter-options`. Pick a value, get the matchin
 tasks.
 
 ### Browse the whole vault by tag — `ot`
-Two-stage **Tag → Notes** over every note in the vault (not just tasks). Backed by
-a dedicated async filesystem scan.
+Two-stage **Tag → Notes** over every note of the current note's vault (not just
+tasks). Backed by the same per-vault index as `ok`.
 
 ### Query templates — `oq`
 Pre-canned date filters. Each template is a `find_tasks` filter closure that
@@ -174,7 +181,9 @@ with description, stop). Read-only views: Pomodoro stats, today's time summary
 write the open task buffer is auto-reloaded (with an unsaved-changes guard).
 
 ### Refresh — `or`
-Invalidates the caches and forces a full rebuild on the next call.
+Invalidates the caches and forces a full rebuild on the next call. The index of
+the current vault is rebuilt right away; the other vaults rebuild on their next
+search. Not needed after saving a note: the save updates its vault's index.
 
 ### Picker size
 Every TaskNotes picker picks its size when it opens (`ui.list_layout()`,
@@ -346,7 +355,8 @@ with no args; to override, pass a table from the spec's `config` function.
 
 | Key | Default | Purpose |
 |---|---|---|
-| `vault_path` | `~/.the-grid/zettelkasten` | Vault root (used by the `ot` FS scan and path↔id) |
+| `vault_path` | `~/.the-grid/zettelkasten` | Task vault root (path↔id) and the fallback vault for `ok`/`ot` |
+| `vaults` | from `lua/config/vaults.lua` | Vault roots with their own `ok`/`ot` index; the same list feeds obsidian.nvim's workspaces |
 | `tasks_folder` | `TaskNotes/Tasks` | Task subfolder |
 | `api_url` | `http://localhost:8080/api` | REST API base |
 | `cache_ttl` | `30` | Local task-index TTL (seconds) |

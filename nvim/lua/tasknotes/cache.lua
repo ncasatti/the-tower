@@ -1,10 +1,7 @@
 -- TaskNotes — in-memory caches.
 --   M.data / M.keys_index    — task index, API-sourced, TTL-gated (shortcuts).
---   M.global_data / global_keys_index — whole-vault index, FS-scanned
---                                       (used by <leader>ok drill-down).
---   M.notes                  — whole-vault notes index, FS-scanned, with
---                              the same frontmatter table as global_data
---                              (used by <leader>ot tag browser).
+--   M.vaults[root]           — one whole-vault index per vault, FS-scanned
+--                              (<leader>ok drill-down, <leader>ot tags).
 -- Module-level state is a singleton via require's module cache — same semantics
 -- as the old single closure.
 
@@ -18,11 +15,6 @@ local M = {}
 M.data = {} -- { [filepath] = { fm = table, mtime = number } }
 M.keys_index = {} -- { [key] = { [value] = { filepath, ... } } }
 M.last_full_scan = 0
-
--- Whole-vault index (FS-scanned). Used by <leader>ok drill-down. Includes
--- tasks too — the whole point is the search is global.
-M.global_data = {} -- { [filepath] = { fm = table, mtime = number } }
-M.global_keys_index = {} -- { [key] = { [value] = { filepath, ... } } }
 
 -- Bumped on every successful index swap (both ensure() and refresh_async()).
 -- Views memoize derived state per generation.
@@ -220,16 +212,85 @@ function M.invalidate_file(filepath)
 end
 
 -- ──────────────────────────────────────────────────────────────────────
--- Whole-vault notes cache (for <leader>ow note-by-tag search).
--- Distinct from the task index (API-sourced). Scans the filesystem for
--- frontmatter `tags`; built lazily on first ow and rebuilt on or.
--- Async/chunked across event-loop ticks to avoid freezing on ~750 notes.
+-- Whole-vault indexes (<leader>ok frontmatter drill-down, <leader>ot tag
+-- browser). One per vault in config.vaults (shared with obsidian.nvim),
+-- keyed by the normalized vault root. Each scans the filesystem for
+-- frontmatter, lazily on first use, chunked across event-loop ticks; a
+-- saved note is re-read on BufWritePost (M.notes.attach), so new tags and
+-- keys show up without <leader>or. Distinct from the task index above.
+--
+-- M.vaults[root] = {
+--   root, name,                 -- vault root and its folder name
+--   entries = { { idx, path, title, tags, fm, display } },
+--   data = { [path] = { fm = table, mtime = 0 } },
+--   keys_index = { [key] = { [value] = { path, ... } } },
+--   built, building, waiting = { on_done, ... }, dirty = { [path] = true },
+-- }
 -- ──────────────────────────────────────────────────────────────────────
-M.notes = {
-	entries = {}, -- { { idx, path, title, tags = {..}, display } }
-	built = false,
-	building = false,
-}
+M.vaults = {}
+M.notes = {}
+
+local function normalize(path)
+	return (vim.fs.normalize(vim.fn.expand(path)):gsub("/+$", ""))
+end
+
+-- The normalized roots of the configured vaults.
+function M.vault_roots()
+	local roots = {}
+	for _, path in ipairs(config.vaults or { config.vault_path }) do
+		roots[#roots + 1] = normalize(path)
+	end
+	return roots
+end
+
+-- The vault root that contains `path` (the deepest one), or nil.
+function M.vault_root(path)
+	if not path or path == "" then
+		return nil
+	end
+	path = normalize(path)
+	local best
+	for _, root in ipairs(M.vault_roots()) do
+		if (path == root or path:sub(1, #root + 1) == root .. "/") and (not best or #root > #best) then
+			best = root
+		end
+	end
+	return best
+end
+
+-- The vault of the current note; from a non-file buffer (dashboard,
+-- panel, picker) the vault of the working directory; else the default.
+function M.current_vault()
+	local name = vim.bo.buftype == "" and vim.api.nvim_buf_get_name(0) or ""
+	return M.vault_root(name) or M.vault_root(vim.fn.getcwd()) or normalize(config.vault_path)
+end
+
+-- The index of a vault (created empty on first use).
+function M.vault_index(root)
+	root = normalize(root or config.vault_path)
+	local index = M.vaults[root]
+	if not index then
+		index = {
+			root = root,
+			name = vim.fn.fnamemodify(root, ":t"),
+			entries = {},
+			data = {},
+			keys_index = {},
+			built = false,
+			building = false,
+			waiting = {},
+			dirty = {},
+		}
+		M.vaults[root] = index
+	end
+	return index
+end
+
+-- Folders left out of the index: syncthing's `.stversions/` (versioned
+-- copies would duplicate notes), `.obsidian/` and `Templates/`.
+local function indexable_dir(dir)
+	return not (dir:find("/.obsidian", 1, true) or dir:find("/.stversions", 1, true) or dir:find("/Templates", 1, true))
+end
 
 -- Strips surrounding whitespace and quotes from a YAML scalar token.
 function M.notes.clean(s)
@@ -372,55 +433,88 @@ function M.notes.parse(path)
 	}
 end
 
--- Builds M.notes asynchronously (chunked). on_done() fires when ready.
--- Also populates M.global_data / M.global_keys_index — the whole-vault
--- frontmatter index used by the <leader>ok drill-down. Both views share
--- the same per-file parse (a single io.open + scan).
-function M.notes.build(on_done)
-	if M.notes.building then
-		return
-	end
-	M.notes.building = true
-
-	-- Exclude syncthing's `.stversions/` (versioned copies of every modified
-	-- or removed file) so the same note doesn't appear duplicated in tag pickers.
-	-- `.obsidian/` and `Templates/` are app-internal and weren't useful in our
-	-- tag index either, so we drop them all together.
-	local files = vim.fs.find(function(name, dir)
-		if not name:match("%.md$") then return false end
-		if dir:find("/.obsidian", 1, true) then return false end
-		if dir:find("/.stversions", 1, true) then return false end
-		if dir:find("/Templates", 1, true) then return false end
-		return true
-	end, { path = config.vault_path, type = "file", limit = math.huge })
-
-	local entries = {}
-	local global_data = {}
-	local global_keys_index = {}
-	local i = 1
-	local CHUNK = 80
-
-	-- Inserts a parsed frontmatter key into the global inverted index.
-	-- Mirrors the loop body of M.ensure (line ~37-55) so behaviour is
-	-- identical: scalar values become single-element lists, list values
-	-- iterate. Empty strings are skipped.
-	local function index_fm(filepath, fm)
-		for key, value in pairs(fm) do
-			if not global_keys_index[key] then
-				global_keys_index[key] = {}
-			end
-			local values = type(value) == "table" and value or { tostring(value) }
-			for _, v in ipairs(values) do
-				v = tostring(v)
-				if v ~= "" then
-					if not global_keys_index[key][v] then
-						global_keys_index[key][v] = {}
-					end
-					table.insert(global_keys_index[key][v], filepath)
-				end
+-- Adds a parsed frontmatter to an inverted index: scalar values become
+-- single-element lists, list values iterate, empty strings are skipped.
+local function index_add(keys_index, filepath, fm)
+	for key, value in pairs(fm) do
+		keys_index[key] = keys_index[key] or {}
+		local values = type(value) == "table" and value or { tostring(value) }
+		for _, v in ipairs(values) do
+			v = tostring(v)
+			if v ~= "" then
+				keys_index[key][v] = keys_index[key][v] or {}
+				table.insert(keys_index[key][v], filepath)
 			end
 		end
 	end
+end
+
+-- Removes every reference to `filepath` from an inverted index.
+local function index_remove(keys_index, filepath)
+	for key, value_map in pairs(keys_index) do
+		for value, paths in pairs(value_map) do
+			for i = #paths, 1, -1 do
+				if paths[i] == filepath then
+					table.remove(paths, i)
+				end
+			end
+			if #paths == 0 then
+				value_map[value] = nil
+			end
+		end
+		if next(value_map) == nil then
+			keys_index[key] = nil
+		end
+	end
+end
+
+local function sort_entries(entries)
+	table.sort(entries, function(a, b)
+		return a.title:lower() < b.title:lower()
+	end)
+	for idx, e in ipairs(entries) do
+		e.idx = idx
+	end
+end
+
+-- Re-reads one note into a built index (or drops it when it no longer
+-- has frontmatter or no longer exists).
+local function reindex_file(index, path)
+	for i = #index.entries, 1, -1 do
+		if index.entries[i].path == path then
+			table.remove(index.entries, i)
+		end
+	end
+	index.data[path] = nil
+	index_remove(index.keys_index, path)
+	local e = vim.fn.filereadable(path) == 1 and M.notes.parse(path) or nil
+	if e then
+		index.entries[#index.entries + 1] = e
+		index.data[path] = { fm = e.fm, mtime = 0 }
+		index_add(index.keys_index, path, e.fm)
+	end
+	sort_entries(index.entries)
+end
+
+-- Builds a vault's index asynchronously (chunked). on_done() fires when
+-- it is ready; calls made while a build runs wait for that same build.
+function M.notes.build(on_done, root)
+	local index = M.vault_index(root)
+	if on_done then
+		index.waiting[#index.waiting + 1] = on_done
+	end
+	if index.building then
+		return
+	end
+	index.building = true
+
+	local files = vim.fs.find(function(name, dir)
+		return name:match("%.md$") ~= nil and indexable_dir(dir)
+	end, { path = index.root, type = "file", limit = math.huge })
+
+	local entries, data, keys_index = {}, {}, {}
+	local i = 1
+	local CHUNK = 80
 
 	local function step()
 		local stop = math.min(i + CHUNK - 1, #files)
@@ -428,53 +522,89 @@ function M.notes.build(on_done)
 			local e = M.notes.parse(files[j])
 			if e then
 				entries[#entries + 1] = e
-				global_data[e.path] = { fm = e.fm, mtime = 0 }
-				index_fm(e.path, e.fm)
+				data[e.path] = { fm = e.fm, mtime = 0 }
+				index_add(keys_index, e.path, e.fm)
 			end
 		end
 		i = stop + 1
 		if i <= #files then
 			vim.schedule(step)
-		else
-			table.sort(entries, function(a, b)
-				return a.title:lower() < b.title:lower()
-			end)
-			for idx, e in ipairs(entries) do
-				e.idx = idx
-			end
-			M.notes.entries = entries
-			M.notes.built = true
-			M.notes.building = false
-			M.global_data = global_data
-			M.global_keys_index = global_keys_index
-			if on_done then
-				on_done()
-			end
+			return
+		end
+		sort_entries(entries)
+		index.entries, index.data, index.keys_index = entries, data, keys_index
+		index.built, index.building = true, false
+		-- Notes saved while the scan ran: re-read them now.
+		for path in pairs(index.dirty) do
+			reindex_file(index, path)
+		end
+		index.dirty = {}
+		local waiting = index.waiting
+		index.waiting = {}
+		for _, callback in ipairs(waiting) do
+			callback()
 		end
 	end
 
 	step()
 end
 
+-- Re-reads a saved note into its vault's index (no-op when the note is
+-- outside every vault, in an excluded folder, or the index is not built).
+function M.notes.update_file(path)
+	if not path or not path:match("%.md$") then
+		return
+	end
+	path = normalize(path)
+	local root = M.vault_root(path)
+	if not root or not indexable_dir(vim.fn.fnamemodify(path, ":h")) then
+		return
+	end
+	local index = M.vaults[root]
+	if not index then
+		return
+	end
+	if index.building then
+		index.dirty[path] = true
+	elseif index.built then
+		reindex_file(index, path)
+	end
+end
+
+-- Keeps the indexes current: every saved markdown note is re-read.
+function M.notes.attach()
+	local group = vim.api.nvim_create_augroup("TaskNotesNotesIndex", { clear = true })
+	vim.api.nvim_create_autocmd("BufWritePost", {
+		group = group,
+		pattern = "*.md",
+		callback = function(args)
+			M.notes.update_file(vim.api.nvim_buf_get_name(args.buf))
+		end,
+	})
+end
+
 -- Forces a complete cache rebuild regardless of TTL.
--- Invalidates BOTH the local task index (used by <leader>os / <leader>ow
--- shortcuts) AND the API caches (filter-options + task paths) AND the
--- whole-vault notes index (used by <leader>ok drill-down and <leader>ot).
+-- Invalidates the task index (used by <leader>os / <leader>ow), the API
+-- caches (filter-options + task paths) and every whole-vault index; the
+-- index of the current vault is rebuilt right away, the others on use.
 function M.force_refresh()
 	M.data = {}
 	M.keys_index = {}
-	M.global_data = {}
-	M.global_keys_index = {}
 	M.last_full_scan = 0
 	M.ensure()
 	api.invalidate_caches()
-	M.notes.built = false
+	for _, index in pairs(M.vaults) do
+		if not index.building then
+			index.built = false
+		end
+	end
+	local index = M.vault_index(M.current_vault())
 	M.notes.build(function()
 		vim.notify(
-			string.format("TaskNotes: vault notes index rebuilt (%d notes)", #M.notes.entries),
+			string.format("TaskNotes: %s notes index rebuilt (%d notes)", index.name, #index.entries),
 			vim.log.levels.INFO
 		)
-	end)
+	end, index.root)
 	vim.notify("TaskNotes: local + API caches refreshed", vim.log.levels.INFO)
 end
 

@@ -18,11 +18,14 @@ local M = {}
 
 -- Resolves the right index/data tables for a given source. Keeping this in
 -- one place means the pickers don't need to know about cache internals.
-local function source_tables(source)
+-- `root` picks the vault for the "global" source (the current note's
+-- vault when nil).
+local function source_tables(source, root)
 	if source == "tasks" then
 		return cache.keys_index, cache.data
 	end
-	return cache.global_keys_index, cache.global_data
+	local index = cache.vault_index(root or cache.current_vault())
+	return index.keys_index, index.data
 end
 
 -- Stage 3: Pick a file from the list matching key=value.
@@ -31,9 +34,9 @@ end
 -- `source` selects "tasks" (API, status/priority metadata) or "global"
 -- (FS, plain notes). Status/priority badges are best-effort — global
 -- notes usually lack those fields and render as bare title rows.
-function M.pick_file(key, value, from_shortcut, source)
+function M.pick_file(key, value, from_shortcut, source, root)
 	source = source or "global"
-	local keys_index, data = source_tables(source)
+	local keys_index, data = source_tables(source, root)
 	local filepaths = keys_index[key] and keys_index[key][value]
 	if not filepaths or #filepaths == 0 then
 		vim.notify(string.format("TaskNotes: no files found for %s = %s", key, value), vim.log.levels.WARN)
@@ -106,7 +109,7 @@ function M.pick_file(key, value, from_shortcut, source)
 		on_close = function()
 			if not confirmed then
 				vim.schedule(function()
-					M.pick_value(key, from_shortcut, source)
+					M.pick_value(key, from_shortcut, source, root)
 				end)
 			end
 		end,
@@ -116,24 +119,25 @@ end
 -- Stage 2: Pick a value for the given key.
 -- Displays value + file count. On <CR>: transitions to Stage 3.
 -- On close without confirm: back to Stage 1 (unless from_shortcut).
-function M.pick_value(key, from_shortcut, source)
+function M.pick_value(key, from_shortcut, source, root)
 	source = source or "global"
 	if source == "tasks" then
 		cache.ensure()
-	elseif not cache.notes.built then
-		-- Global drill-down needs the FS index. Trigger async build if it
-		-- hasn't run yet (mirrors the pattern in note_search, pickers.lua
-		-- line 304-309).
-		vim.notify("TaskNotes: indexing vault…", vim.log.levels.INFO)
-		cache.notes.build(function()
-			vim.schedule(function()
-				M.pick_value(key, from_shortcut, source)
-			end)
-		end)
-		return
+	else
+		root = root or cache.current_vault()
+		if not cache.vault_index(root).built then
+			-- Global drill-down needs the vault's FS index: build it first.
+			vim.notify("TaskNotes: indexing vault…", vim.log.levels.INFO)
+			cache.notes.build(function()
+				vim.schedule(function()
+					M.pick_value(key, from_shortcut, source, root)
+				end)
+			end, root)
+			return
+		end
 	end
 
-	local keys_index = source_tables(source)
+	local keys_index = source_tables(source, root)
 	local value_map = keys_index[key]
 	if not value_map then
 		vim.notify(string.format("TaskNotes: no values found for key '%s'", key), vim.log.levels.WARN)
@@ -168,14 +172,14 @@ function M.pick_value(key, from_shortcut, source)
 			picker:close()
 			if item then
 				vim.schedule(function()
-					M.pick_file(key, item.value, from_shortcut, source)
+					M.pick_file(key, item.value, from_shortcut, source, root)
 				end)
 			end
 		end,
 		on_close = function()
 			if not confirmed and not from_shortcut then
 				vim.schedule(function()
-					M.pick_key()
+					M.pick_key(root)
 				end)
 			end
 		end,
@@ -186,10 +190,11 @@ end
 -- Displays key + file count. On <CR>: transitions to Stage 2.
 -- Always operates on the whole-vault FS index (the user explicitly asked
 -- for this drill-down to be global, not task-only).
-function M.pick_key()
+function M.pick_key(root)
+	local index = cache.vault_index(root or cache.current_vault())
 	local function stage_index()
 		local items = {}
-		for key, value_map in pairs(cache.global_keys_index) do
+		for key, value_map in pairs(index.keys_index) do
 			local file_set = {}
 			for _, fps in pairs(value_map) do
 				for _, fp in ipairs(fps) do
@@ -221,7 +226,7 @@ function M.pick_key()
 
 		Snacks.picker.pick({
 			source = "tasknotes_key",
-			title = "Frontmatter Key (vault)",
+			title = string.format("Frontmatter Key (%s)", index.name),
 			items = items,
 			format = "text",
 			preview = "none",
@@ -230,18 +235,18 @@ function M.pick_key()
 				picker:close()
 				if item then
 					vim.schedule(function()
-						M.pick_value(item.value, false, "global")
+						M.pick_value(item.value, false, "global", index.root)
 					end)
 				end
 			end,
 		})
 	end
 
-	if cache.notes.built then
+	if index.built then
 		stage_index()
 	else
 		vim.notify("TaskNotes: indexing vault…", vim.log.levels.INFO)
-		cache.notes.build(stage_index)
+		cache.notes.build(stage_index, index.root)
 	end
 end
 
@@ -263,12 +268,14 @@ function M.pick_file_by_tag()
 	M.pick_value("tags", true, "tasks")
 end
 
--- Whole-vault note search by tag (<leader>ow). Two-stage drill-down:
+-- Whole-vault note search by tag (<leader>ot), in the current note's
+-- vault (`root` overrides it). Two-stage drill-down:
 -- Stage 1 = distinct tags (no preview, fuzzy by tag name); pick one →
 -- Stage 2 = notes carrying that tag (preview + shared view). <Esc> in
 -- Stage 2 (without picking) returns to Stage 1. Cache-backed (instant);
 -- cold cache builds async first. Distinct from ot (tasks-only tag filter).
-function M.note_search()
+function M.note_search(root)
+	local vault = cache.vault_index(root or cache.current_vault())
 	-- Stage 2: notes for a single tag, with preview.
 	local function stage_notes(tag, notes, back)
 		local items = {}
@@ -303,7 +310,7 @@ function M.note_search()
 	-- Stage 1: distinct tags with note counts.
 	local function stage_tags()
 		local index = {} -- tag -> { entry, .. }
-		for _, e in ipairs(cache.notes.entries) do
+		for _, e in ipairs(vault.entries) do
 			for _, t in ipairs(e.tags) do
 				if not index[t] then
 					index[t] = {}
@@ -335,7 +342,7 @@ function M.note_search()
 
 		Snacks.picker.pick({
 			source = "tasknotes_tags",
-			title = string.format("Tags (%d)", #items),
+			title = string.format("Tags (%d) · %s", #items, vault.name),
 			items = items,
 			format = "text",
 			preview = "none",
@@ -351,11 +358,11 @@ function M.note_search()
 		})
 	end
 
-	if cache.notes.built then
+	if vault.built then
 		stage_tags()
 	else
 		vim.notify("TaskNotes: indexing vault…", vim.log.levels.INFO)
-		cache.notes.build(stage_tags)
+		cache.notes.build(stage_tags, vault.root)
 	end
 end
 
