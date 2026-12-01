@@ -61,6 +61,11 @@ local M = {
 	-- the render path). Keys are status `value`s.
 	completed_statuses = { done = true },
 
+	-- Statuses listed at the bottom of the search pickers (<leader>ow, os,
+	-- ok, oq, oQ), below every other task, dated or not. Keys are status
+	-- `value`s.
+	statuses_last = { inbox = true },
+
 	-- Icon shown next to each task binding in which-key's <leader>o* group.
 	-- Single source of truth — change here and all 9 task keymaps pick it up.
 	-- Read by init.lua's `bind()` helper, which passes it to `wk.add` (the

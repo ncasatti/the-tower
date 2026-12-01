@@ -81,7 +81,12 @@ end
 
 -- Orders dates from most urgent (oldest/overdue) to least urgent (furthest away).
 -- Undated tasks are placed last; equal dates use the existing item ordering.
+-- Rows flagged `sort_last` (config.statuses_last) go below all of that.
 function M.compare_task_items(a, b)
+	-- Statuses in config.statuses_last (inbox) go below everything else.
+	if (a.sort_last or false) ~= (b.sort_last or false) then
+		return b.sort_last == true
+	end
 	if a.sort_date ~= b.sort_date then
 		if not a.sort_date then
 			return false

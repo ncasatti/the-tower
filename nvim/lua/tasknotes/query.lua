@@ -147,6 +147,7 @@ M.find_tasks = function(query_or_filter, filter_fn)
 			text = string.format("%s %s %s", title, status_val or "", priority_val or ""),
 			file = abs_path,
 			status_rank = status_ranks[status_val] or 99,
+			sort_last = (config.statuses_last or {})[status_val] == true,
 			priority_rank = priority_ranks[priority_val] or 99,
 			title = title,
 			sort_date = util.effective_date(fm.due, fm.scheduled),

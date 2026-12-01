@@ -10,6 +10,7 @@
 -- pick_value / pick_file take a `source` arg; pick_key is global-only.
 
 local cache = require("tasknotes.cache")
+local config = require("tasknotes.config")
 local ui = require("tasknotes.ui")
 local util = require("tasknotes.util")
 
@@ -64,6 +65,7 @@ function M.pick_file(key, value, from_shortcut, source)
 			text = string.format("%s %s %s", title, status_val or "", priority_val or ""),
 			file = fp,
 			status_rank = status_ranks[status_val] or 99,
+			sort_last = (config.statuses_last or {})[status_val] == true,
 			priority_rank = priority_ranks[priority_val] or 99,
 			title = title,
 			sort_date = util.effective_date(fm.due, fm.scheduled),

@@ -360,10 +360,13 @@ with no args; to override, pass a table from the spec's `config` function.
 | `panel_height` | `0.25` | Height of the top panel (`oI`), same rule over the editor height |
 | `frontmatter_hidden` | `true` | Hide the frontmatter rows of task notes (toggle with `oh`) |
 | `completed_statuses` | `{ done = true }` | Fallback "completed" status set when the API's filter-options cache is empty |
+| `statuses_last` | `{ inbox = true }` | Statuses listed at the bottom of the search pickers (`ow`, `os`, `ok`, `oq`, `oQ`), below every other task, dated or not |
 
 ## Row rendering
 
-Search rows (`ok` file stage, `os`/`ow`, `oq` results) render as four segments
+Search rows (`ok` file stage, `os`/`ow`, `oq` results) are ordered by date
+(oldest first, undated after), then status, priority and title; statuses in
+`statuses_last` (inbox) go below all of them. They render as four segments
 — **status glyph · priority dot · title · dimmed date** — instead of the old
 `[status][priority]` text badges:
 
