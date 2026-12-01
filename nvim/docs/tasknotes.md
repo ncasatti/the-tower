@@ -47,7 +47,7 @@ Snacks pickers from the index.
   | Filter options | 300s | `GET /api/filter-options` |
   | Task paths | 60s | API |
 
-- **The one real filesystem scan.** The vault-wide tag browser (`owt`) is the only
+- **The one real filesystem scan.** The vault-wide tag browser (`ot`) is the only
   feature that reads the disk directly: an async, chunked scan of the vault
   (`~/.the-grid/zettelkasten`) over **all** notes, not just tasks.
 - **Live filter options.** Statuses, priorities, contexts, projects and tags —
@@ -65,7 +65,7 @@ point. The lazy spec under `lua/plugins/writing/` does nothing but `require` it.
 | `config` | Tunables — the single source of truth (paths, API URL, TTLs, row glyphs) |
 | `api` | HTTP client for the REST API + the TTL'd API caches (filter-options, task paths) |
 | `util` | Pure helpers (date math, due/scheduled formatting, path↔id) — no Snacks/API at load |
-| `cache` | Task index (API-sourced, TTL-gated) + the whole-vault notes index (FS-scanned, `owt`) |
+| `cache` | Task index (API-sourced, TTL-gated) + the whole-vault notes index (FS-scanned, `ot`) |
 | `context` | Task context builder — parents, subtasks, progress and checklist counts for one task |
 | `card` | The inline task card: a `Context` rendered as extmark virtual lines under the frontmatter |
 | `frontmatter` | Hidden frontmatter: the rows above the closing `---` concealed with a `conceal_lines` extmark |
@@ -74,8 +74,8 @@ point. The lazy spec under `lua/plugins/writing/` does nothing but `require` it.
 | `pickers` | The `Key → Value → File` drill-down + status/tag shortcuts + the vault tag browser |
 | `query` | Filter builder, the API-backed task finder, and the interactive query builder |
 | `query_templates` | Pre-canned date filters (today / overdue) reachable via `oq` |
-| `task_ops` | NLP task creation (`own`) + the staged multi-field editor (`owe`) |
-| `pomodoro` | The Pomodoro & time-tracking panel (`owp`) |
+| `task_ops` | NLP task creation (`on`) + the staged multi-field editor (`oe`) |
+| `pomodoro` | The Pomodoro & time-tracking panel (`op`) |
 | `init` | Public entry: `setup(opts)` merges config in place, gates on `/api/health`, registers keymaps |
 
 Adding a feature: put pure logic in `util`, API calls in `api`, shared rendering
@@ -94,16 +94,16 @@ All bindings are **flat under `<leader>o`** (no chord sub-trees). Registered in
 
 | Key | Action | What it does |
 |-----|--------|--------------|
-| `owk` | **Search** | Master 3-stage drill-down: frontmatter **Key → Value → File** (preview; opens on `<CR>`) |
-| `ows` | **Filter: status** | Pick a status, list matching tasks |
-| `owo` | **Filter: tag/project** | Pick a tag/project, list matching tasks |
-| `owt` | **Tag browser** | Vault-wide two-stage **Tag → Notes** over all notes (the only real FS scan) |
-| `oq` | **Query templates** | Snacks picker: today (sched/due on/before today) / overdue (sched/due before today) |
+| `ok` | **Search** | Whole-vault 3-stage drill-down: frontmatter **Key → Value → File** (preview; opens on `<CR>`) |
+| `os` | **Filter: status** | Pick a status, list matching tasks |
+| `ow` | **Filter: tag** | Pick a tag, list matching tasks |
+| `ot` | **Tag browser** | Vault-wide two-stage **Tag → Notes** over all notes (the only real FS scan) |
+| `oq` | **Query templates** | Snacks picker: Today / Overdue / Week / Month |
 | `oQ` | **Query builder** | Interactive multi-field filter (multi-select via `<Tab>`, inclusive date ranges) |
-| `own` | **New task** | Natural-language quick-add (`POST /api/nlp/create`) |
-| `owe` | **Edit fields** | Multi-field editor; batches changes into a **single PUT** |
-| `owp` | **Pomodoro / time** | State-aware Pomodoro & time-tracking panel |
-| `owr` | **Refresh** | Force cache rebuild |
+| `on` | **New task** | Natural-language quick-add (`POST /api/nlp/create`) |
+| `oe` | **Edit fields** | Multi-field editor; batches changes into a **single PUT** |
+| `op` | **Pomodoro / time** | State-aware Pomodoro & time-tracking panel |
+| `or` | **Refresh** | Force cache rebuild + reload templates |
 | `oc` | **Toggle inline card** | Show/hide the inline task card under the frontmatter |
 | `oi` | **Info panel** | Toggle the task info side panel (shows and edits the task properties) |
 | `oI` | **Info panel (top)** | Same panel as a full-width top split, note below |
@@ -111,49 +111,49 @@ All bindings are **flat under `<leader>o`** (no chord sub-trees). Registered in
 
 > The old chord-based design (`oz*` search, `c*` contexts, `d*` dates, `v*` views,
 > `q*` query presets) **no longer exists**. Per-field mutations were collapsed into
-> the `owe` multi-field editor.
+> the `oe` multi-field editor.
 
 ## Workflows
 
-### Search a task by any frontmatter field — `owk`
+### Search a task by any frontmatter field — `ok`
 Three-stage Snacks drill-down: pick a frontmatter **key** → pick a **value** for
 that key → pick the **file** (with preview, opens on `<CR>`). Each stage can step
 back to the previous one on close.
 
-### Filter by status or tag — `ows` / `owo`
+### Filter by status or tag — `os` / `ow`
 Single-stage pickers fed by live `filter-options`. Pick a value, get the matching
 tasks.
 
-### Browse the whole vault by tag — `owt`
+### Browse the whole vault by tag — `ot`
 Two-stage **Tag → Notes** over every note in the vault (not just tasks). Backed by
 a dedicated async filesystem scan.
 
 ### Query templates — `oq`
-Pre-canned filters for the two common date-based buckets. Each template is a
-`find_tasks` filter closure that runs against `/api/tasks` and renders the
-matches with the standard task row format. Both templates check `scheduled`
-**OR** `due` (whichever is on/before the threshold), so a task with only one
-of the fields set still appears.
+Pre-canned date filters. Each template is a `find_tasks` filter closure that
+runs against `/api/tasks` and renders the matches with the standard task row
+format. Each one compares the task's **effective date**: `scheduled` when it
+is set, otherwise `due` (`query_templates.lua`). Tasks with neither are left
+out.
 
-- **Today** — Scheduled or due on or before today (inclusive). The default
-  starting point; tasks that have landed on your plate but are still pending.
-- **Overdue** — Scheduled or due strictly before today. The "I missed this"
-  bucket.
+- **Today** — effective date is today.
+- **Overdue** — effective date strictly before today.
+- **Week** — effective date from today through today + 6.
+- **Month** — effective date from today through the end of the current month.
 
-Both templates are pure filter functions — neither reads from nor writes back
-to the local cache.
+The templates are pure filter functions — none reads from or writes back to
+the local cache.
 
 ### Build a query — `oQ`
 Interactive field selector (status / priority / contexts, multi-select with
 `<Tab>`; inclusive date-range bounds), then runs the filtered query against the
 API.
 
-### Create a task — `own`
+### Create a task — `on`
 Free-text **natural-language** input sent to `POST /api/nlp/create`. The **API**
 parses it and writes the task file server-side using the configured template — the
 plugin does not write frontmatter itself.
 
-### Edit task fields — `owe`
+### Edit task fields — `oe`
 Staged editor (field selector → per-field picker) that accumulates changes into one
 `patch` and fires a **single `PUT /api/tasks/{id}`** on Save. Covers **title,
 status, priority, contexts, projects, tags, scheduled, due**. Includes a 60-day
@@ -166,14 +166,14 @@ On Save the note buffer is **written first** (so unsaved note text reaches the
 server) and reloaded afterwards **without `edit!`** (so the server's new
 frontmatter shows up and no local text is lost).
 
-### Pomodoro & time tracking — `owp`
+### Pomodoro & time tracking — `op`
 State-aware panel (idle / running / paused) over `/api/pomodoro/*`: start, pause,
 resume, stop. Per-task time tracking over `/api/tasks/{id}/time/*` (start, start
 with description, stop). Read-only views: Pomodoro stats, today's time summary
 (`/api/time/summary`), active sessions (`/api/time/active`). After a server-side
 write the open task buffer is auto-reloaded (with an unsaved-changes guard).
 
-### Refresh — `owr`
+### Refresh — `or`
 Invalidates the caches and forces a full rebuild on the next call.
 
 ### Picker size
@@ -340,7 +340,7 @@ with no args; to override, pass a table from the spec's `config` function.
 
 | Key | Default | Purpose |
 |---|---|---|
-| `vault_path` | `~/.the-grid/zettelkasten` | Vault root (used by the `owt` FS scan and path↔id) |
+| `vault_path` | `~/.the-grid/zettelkasten` | Vault root (used by the `ot` FS scan and path↔id) |
 | `tasks_folder` | `TaskNotes/Tasks` | Task subfolder |
 | `api_url` | `http://localhost:8080/api` | REST API base |
 | `cache_ttl` | `30` | Local task-index TTL (seconds) |
@@ -357,7 +357,7 @@ with no args; to override, pass a table from the spec's `config` function.
 
 ## Row rendering
 
-Search rows (`owk` file stage, `ows`/`owo`, `owq` results) render as four segments
+Search rows (`ok` file stage, `os`/`ow`, `oq` results) render as four segments
 — **status glyph · priority dot · title · dimmed date** — instead of the old
 `[status][priority]` text badges:
 
@@ -401,9 +401,9 @@ not by this plugin. Fields the plugin reads and/or sends in edits:
 | `GET /api/tasks` | Full task fetch → builds the in-memory index |
 | `POST /api/tasks/query` | Filtered queries (query builder) |
 | `GET /api/tasks/{id}` | Fetch a single task |
-| `PUT /api/tasks/{id}` | Edit (batched patch from `owe`) |
+| `PUT /api/tasks/{id}` | Edit (batched patch from `oe`) |
 | `GET /api/filter-options` | Live statuses/priorities/contexts/projects/tags + colors/icons/order |
-| `POST /api/nlp/create` | Natural-language task creation (`own`) |
+| `POST /api/nlp/create` | Natural-language task creation (`on`) |
 | `/api/pomodoro/*` | Pomodoro state |
 | `/api/tasks/{id}/time/*` | Per-task time tracking |
 | `GET /api/time/summary` | Today's time summary |
@@ -414,5 +414,5 @@ not by this plugin. Fields the plugin reads and/or sends in edits:
 | Symptom | Cause | Fix |
 |---|---|---|
 | No `<leader>ow*` keymaps exist | API was down at boot (health check failed) | Start Obsidian + the TaskNotes API, then restart Neovim |
-| Stale task data | 30s index cache | `owr` to force a rebuild |
+| Stale task data | 30s index cache | `or` to force a rebuild |
 | Edits don't appear | API write succeeded but buffer not reloaded | Reopen the task buffer (time-tracking writes auto-reload) |

@@ -24,7 +24,7 @@ return {
 		{ "<leader>ox", "<cmd>Obsidian toggle_checkbox<cr>", desc = "Toggle Checkbox" },
 
 		-- Additional commands
-		-- NOTE: <leader>ow is now owned by tasknotes.lua (M.picker.note_search) —
+		-- NOTE: the tag search is owned by tasknotes (<leader>ot, pickers.note_search) —
 		-- a cache-backed whole-vault note-by-tag picker. The native `Obsidian tags`
 		-- did a live ripgrep scan on every call (slow) and couldn't inherit our
 		-- Snacks layout/nav, so the binding was moved out of here.

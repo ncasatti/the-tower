@@ -4,16 +4,15 @@ Obsidian (Zettelkasten), TaskNotes (task management), Markdown rendering.
 
 ## Obsidian (`<leader>o*`)
 
-- `<leader>os` — Search notes
-- `<leader>og` — Grep notes
-- `<leader>on` — New note
-- `<leader>ot` — Insert template
+- `<leader>oS` — Search notes
+- `<leader>oN` — New note
+- `<leader>oT` — Insert template
 - `<leader>oo` — Quick switch note
 - `<leader>oa` — Show all links
 - `<leader>ob` — Show backlinks
 - `<leader>of` — Follow link
 - `<leader>ox` — Toggle checkbox
-- `<leader>or` — Rename note
+- `<leader>oR` — Rename note
 - `<leader>od` — Paste image
 - `<leader>ov` — Open in Obsidian app
 - `<leader>oG` — Visual Graph of Zettelkasten (ideadrop, global)
@@ -26,20 +25,21 @@ API-driven via TaskNotes HTTP API (`localhost:8080/api`). Plugin disables itself
 
 ### Search / filter
 
-- `<leader>owk` — Search by frontmatter key (3-stage drill-down: key → value → file)
-- `<leader>owr` — Force refresh of local cache + API caches
-- `<leader>ows` — Filter by status (shortcut into stage 2)
-- `<leader>ou` — Search tags (Globaly)
-- `<leader>owo` — Filter by tag/project (shortcut into stage 2)
-- `<leader>oq` — Query templates (Snacks picker: today / overdue)
+- `<leader>ok` — Search by frontmatter key, whole vault (3-stage drill-down: key → value → file)
+- `<leader>or` — Force refresh of local cache + API caches, reload templates
+- `<leader>os` — Filter tasks by status (shortcut into stage 2)
+- `<leader>ow` — Filter tasks by tag (shortcut into stage 2)
+- `<leader>ot` — Search notes by tag, whole vault
+- `<leader>oq` — Query templates (Snacks picker: Today / Overdue / Week / Month)
 - `<leader>oQ` — Interactive query builder (field-selector with multi-select, inclusive date bounds)
 
 ### Task management
 
 Mutations go through `PUT /api/tasks/{url-encoded-path}`. Statuses, priorities, contexts and projects are pulled live from `/api/filter-options`.
 
-- `<leader>own` — New task (NLP quick-add via `/api/nlp/create`, server-side template)
-- `<leader>owe` — Edit fields (field-selector form: status / priority / contexts / projects / scheduled / due — multi-select fields pre-mark current values with the native Snacks dot, Tab to toggle, all changes accumulate into one PUT on save)
+- `<leader>on` — New task (NLP quick-add via `/api/nlp/create`, server-side template)
+- `<leader>oe` — Edit fields (field-selector form: status / priority / tags / contexts / projects / scheduled / due — multi-select fields pre-mark current values with the native Snacks dot, Tab to toggle, all changes accumulate into one PUT on save)
+- `<leader>op` — Pomodoro & time tracking panel (state-aware: start, pause, stop, stats)
 
 ### Views
 
