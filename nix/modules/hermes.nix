@@ -43,9 +43,41 @@ let
   # (initializes the provider; calling Claude still needs an API key/auth).
   # Upstream defaults `version` to "0.0.0" (pyproject is unversioned), so the
   # install stamp reports baseVersion 0.0.0 and every plugin `requires_hermes`
-  # gate fails (e.g. claude-subscription-directsdk needs >=0.21.4). Keep in
-  # sync with the hermes-agent `ref` in flake.nix.
-  hermesVersion = "0.23.4";
+  # gate fails (e.g. claude-subscription-directsdk needs >=0.21.4).
+  #
+  # Derived from the locked tag (flake.lock `original.ref`, e.g. "v1.0.0"),
+  # so bumping `?ref=` in flake.nix is the only edit an upgrade needs. The
+  # source carries no usable version: pyproject says 0.0.0 and package.json
+  # says 1.0.0 on every tag since v0.23.x. A non-tag ref (branch, no ref)
+  # fails evaluation instead of stamping a version that lies.
+  hermesRef =
+    (builtins.fromJSON (builtins.readFile ../../flake.lock))
+    .nodes.hermes-agent.original.ref or "";
+  hermesVersion =
+    if builtins.match "v[0-9]+\\.[0-9]+\\.[0-9]+" hermesRef != null then
+      lib.removePrefix "v" hermesRef
+    else
+      throw "nix/modules/hermes.nix: hermes-agent must be pinned to a release tag (?ref=vX.Y.Z), got '${hermesRef}'";
+
+  # ── Browser tools in agent sessions ───────────────────────────────────
+  # Since v1.0 Desktop and dashboard chats run in the gateway
+  # (dashboard.sessions defaults to "gateway"); hermes-backend only relays.
+  # Both units get the env: neither loads profile .env files. Hermes'
+  # browser gate (tools/browser_tool_install.py:_chromium_installed) needs
+  # AGENT_BROWSER_EXECUTABLE_PATH or `chromium` on PATH; without it every
+  # browser_* tool is silently dropped (cached until restart). The
+  # Playwright-bundled Chromium cannot run on NixOS (libglib).
+  #
+  # Headed Chromium needs the Wayland socket. The units start at boot
+  # (linger) before Hyprland imports WAYLAND_DISPLAY into the systemd user
+  # manager, and graphical-session.target is never reached here (see
+  # polkit.nix), so ordering cannot fix it. Hyprland's socket is stable at
+  # wayland-1 on this host.
+  browserEnv = [
+    "AGENT_BROWSER_EXECUTABLE_PATH=${pkgs.chromium}/bin/chromium"
+    "AGENT_BROWSER_ARGS=--ozone-platform=wayland"
+    "WAYLAND_DISPLAY=wayland-1"
+  ];
 
   hermesPkg = pkgs.hermes-agent.override {
     version = hermesVersion;
@@ -193,32 +225,43 @@ in
   # neuter the marker file so the application treats config as writable.
   #
   # Side effect: with the guard off, `hermes gateway install` is no longer
-  # refused. It writes an unmanaged ~/.config/systemd/user/hermes-gateway.service
-  # that races the Nix unit (only one gateway per host may run). Do not run
-  # it; manage the gateway via systemctl --user {restart,status} hermes-agent.
+  # refused. It would overwrite ~/.config/systemd/user/hermes-gateway.service,
+  # which is our alias of the Nix unit (hermesGatewayAlias below), with an
+  # unmanaged unit that races it (only one gateway per host may run). Do not
+  # run it; manage the gateway via systemctl --user {restart,status}
+  # hermes-agent. The next activation restores the alias.
   systemd.user.services.hermes-agent.Service.Environment =
-    lib.mkAfter [ "HERMES_MANAGED=false" ];
+    lib.mkAfter ([ "HERMES_MANAGED=false" ] ++ browserEnv);
   systemd.user.services.hermes-backend.Service.Environment =
-    lib.mkAfter [
-      "HERMES_MANAGED=false"
+    lib.mkAfter ([ "HERMES_MANAGED=false" ] ++ browserEnv);
 
-      # ── Browser tools in desktop sessions ─────────────────────────────
-      # Desktop sessions run in-process inside hermes-backend, which does
-      # NOT load profile .env files. Hermes' browser gate
-      # (tools/browser_tool_install.py:_chromium_installed) needs
-      # AGENT_BROWSER_EXECUTABLE_PATH or `chromium` on PATH; without it
-      # every browser_* tool is silently dropped (cached until restart).
-      # The Playwright-bundled Chromium cannot run on NixOS (libglib).
-      "AGENT_BROWSER_EXECUTABLE_PATH=${pkgs.chromium}/bin/chromium"
-      "AGENT_BROWSER_ARGS=--ozone-platform=wayland"
+  # ── Make the Nix gateway unit discoverable by the Hermes runtime ───────
+  # Every Hermes entrypoint (Desktop, chat, cron clients) "ensures" the
+  # gateway: if none is running it starts the installed service, and only
+  # when it finds no service does it spawn an unmanaged detached gateway.
+  # Discovery (hermes_cli/gateway_runtime_service.py:_systemd) knows ONE unit
+  # name, hermes-gateway.service, and verifies its identity
+  # (gateway_runtime_service_identity.py:verify_gateway_argv) which demands
+  # ExecStart `hermes gateway run`. The upstream HM module (v1.0.0) names
+  # the unit hermes-agent.service and runs `hermes gateway`, so Desktop never
+  # finds it, spawns its own gateway whenever the unit is down, and the unit
+  # then loops forever on exit 75 ("the host gateway already serves").
+  #
+  # 1) ExecStart in the form the verifier accepts.
+  systemd.user.services.hermes-agent.Service.ExecStart = lib.mkForce
+    (lib.escapeShellArgs [ "${config.services.hermes-agent.package}/bin/hermes" "gateway" "run" ]);
 
-      # Headed Chromium needs the Wayland socket. The unit starts at boot
-      # (linger) before Hyprland imports WAYLAND_DISPLAY into the systemd
-      # user manager, and graphical-session.target is never reached here
-      # (see polkit.nix), so ordering cannot fix it. Hyprland's socket is
-      # stable at wayland-1 on this host.
-      "WAYLAND_DISPLAY=wayland-1"
-    ];
+  # 2) hermes-gateway.service as a true systemd alias. It must be a RELATIVE
+  #    symlink in the same directory: a link whose chain passes through the
+  #    store (anything home.file/xdg.configFile produce) is loaded as a
+  #    second, independent unit (verified: Id=hermes-gateway.service), which
+  #    would start a second gateway. HM has no Install.Alias support, so the
+  #    link is made at activation, before HM reloads systemd.
+  home.activation.hermesGatewayAlias =
+    lib.hm.dag.entryBetween [ "reloadSystemd" ] [ "linkGeneration" ] ''
+      $DRY_RUN_CMD ln -sfn hermes-agent.service \
+        "${config.xdg.configHome}/systemd/user/hermes-gateway.service"
+    '';
 
   # ── Session token self-provisioning ──────────────────────────────────
   # Runs before every backend start (including Restart= retries), so a

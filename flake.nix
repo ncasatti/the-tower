@@ -72,7 +72,10 @@
     # build compiles locally. Intentionally NOT following nixpkgs — the uv.lock
     # wheels are pinned and tested against Hermes's own nixpkgs (same rationale
     # as claude-code above). Exposes packages + overlay + nixosModules +
-    # homeManagerModules. Update flow:
+    # homeManagerModules. Pinned to a release tag: upstream has no stable
+    # branch (main is the daily canary) and nix cannot follow "latest tag".
+    # nix/modules/hermes.nix derives hermesVersion from this ref via
+    # flake.lock, so the ref is the only edit. Update flow:
     #   1) bump ?ref= below to the new tag
     #   2) nix flake lock --update-input hermes-agent
     #   3) sudo nixos-rebuild switch --flake .#<host>
