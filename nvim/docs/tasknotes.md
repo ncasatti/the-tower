@@ -185,6 +185,15 @@ Invalidates the caches and forces a full rebuild on the next call. The index of
 the current vault is rebuilt right away; the other vaults rebuild on their next
 search. Not needed after saving a note: the save updates its vault's index.
 
+### Task preview
+The pickers that list tasks (`ok` files, `os`, `ow`, `oq`, `oQ`, the notes of
+`ot`) preview a task as the [task info panel](#task-info-panel) instead of the
+raw note: title, properties, projects and the checklist counts, so a task can
+be read without opening it. The panel keys do not work there, so their hints
+are left out; open the task with `<CR>` to edit it. A note that is not a task
+keeps the normal file preview. Rendering it reads the cache and the note on
+disk only, no request (`ui.task_preview`, `panel.render_preview`).
+
 ### Picker size
 Every TaskNotes picker picks its size when it opens (`ui.list_layout()`,
 `ui.preview_layout()`). On a screen narrower than 140 columns or shorter

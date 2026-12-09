@@ -86,6 +86,30 @@ function M.list_layout()
 	return layout
 end
 
+-- Snacks preview for task rows: a task renders as the info panel
+-- (title, properties, checklist, links) instead of the raw note, so it
+-- can be read without opening it; any other note falls back to the
+-- normal file preview. Rendering reads the cache and the note on disk
+-- only, no request.
+function M.task_preview(ctx)
+	local item = ctx.item or {}
+	ctx.preview:reset()
+	if item.file and require("tasknotes.panel").render_preview(ctx.buf, item.file) then
+		ctx.preview:set_title(item.title or vim.fn.fnamemodify(item.file, ":t:r"))
+		ctx.preview:wo({
+			number = false,
+			relativenumber = false,
+			signcolumn = "no",
+			cursorline = false,
+			wrap = true,
+			linebreak = true,
+			fillchars = "eob: ",
+		})
+		return
+	end
+	return Snacks.picker.preview.file(ctx)
+end
+
 -- Layout for a list + preview picker (notes and tasks).
 function M.preview_layout()
 	local layout = vim.deepcopy(M.picker_view.layout)

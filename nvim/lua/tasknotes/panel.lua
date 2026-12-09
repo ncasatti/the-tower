@@ -419,7 +419,8 @@ end
 -- <CR> opens it) and/or a field (editable: <CR> edits that field of
 -- the followed task).
 -- ──────────────────────────────────────────────────────────────────────
-local function build_rows(ctx)
+local function build_rows(ctx, opts)
+	opts = opts or {}
 	local rows = {}
 
 	local function add(segments, path, field)
@@ -604,7 +605,7 @@ local function build_rows(ctx)
 	-- ── Footer hint ──────────────────────────────────────────────────
 	-- The keys that work in the panel. Only shown for a real task.
 	-- Two rows, each short enough to fit the default panel width (48).
-	if ctx then
+	if ctx and opts.hints ~= false then
 		add({ seg("<CR> edit/open · q close", "Comment") })
 		add({ seg("s status · p prio · c sched · d due · t tags", "Comment") })
 	end
@@ -638,9 +639,15 @@ end
 -- The buffer is never left modified — the text is written with
 -- `modifiable` temporarily on, and the modified flag is cleared
 -- afterwards.
-local function apply_rows(buf, rows)
-	local width = available_width()
-	rendered_width = width
+local function apply_rows(buf, rows, opts)
+	local width
+	if opts and opts.preview then
+		-- A picker preview: its own width, and the panel keeps its state.
+		width = opts.width
+	else
+		width = available_width()
+		rendered_width = width
+	end
 
 	local fitted = {}
 	local lines = {}
@@ -705,6 +712,25 @@ function M.render_into(buf, ctx)
 	M.render_count = M.render_count + 1
 
 	return paths
+end
+
+-- Renders the task at `path` into a picker preview buffer, the same rows
+-- as the panel without the key hints (the panel keys do not work
+-- there). The checklist is counted from the note on disk. Returns false
+-- when the path is not a cached task (the caller previews the file).
+-- opts.width fits the rows (nil = no limit, for a wrapping window).
+function M.render_preview(buf, path, opts)
+	opts = opts or {}
+	if not buf or not vim.api.nvim_buf_is_valid(buf) or not path then
+		return false
+	end
+	local ok, lines = pcall(vim.fn.readfile, path)
+	local ctx = card.context_for_path(path, ok and lines or {})
+	if not ctx then
+		return false
+	end
+	apply_rows(buf, build_rows(ctx, { hints = false }), { preview = true, width = opts.width })
+	return true
 end
 
 -- The path of the row under `row` in `buf`, or nil when the row is

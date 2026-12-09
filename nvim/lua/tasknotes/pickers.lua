@@ -95,7 +95,7 @@ function M.pick_file(key, value, from_shortcut, source, root)
 		title = string.format("%s: %s (%d files)", key, value, #filepaths),
 		items = items,
 		format = ui.task_row_format,
-		preview = "file",
+		preview = ui.task_preview,
 		-- Shared layout (0.4 preview) + nav keys (<Tab> dive / <Esc> back).
 		layout = ui.preview_layout(),
 		win = ui.picker_view.win,
@@ -280,7 +280,7 @@ function M.note_search(root)
 	local function stage_notes(tag, notes, back)
 		local items = {}
 		for i, e in ipairs(notes) do
-			items[#items + 1] = { idx = i, text = e.title, file = e.path }
+			items[#items + 1] = { idx = i, text = e.title, title = e.title, file = e.path }
 		end
 
 		local confirmed = false
@@ -289,7 +289,7 @@ function M.note_search(root)
 			title = string.format("#%s (%d notes)", tag, #notes),
 			items = items,
 			format = "text",
-			preview = "file",
+			preview = ui.task_preview,
 			layout = ui.preview_layout(),
 			win = ui.picker_view.win,
 			confirm = function(picker, item)

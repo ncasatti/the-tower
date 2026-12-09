@@ -227,9 +227,12 @@ function M.context_for(buf)
 	if raw == "" then
 		return nil
 	end
+	return M.context_for_path(raw, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
+end
 
-	local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
-
+-- The context of the task note at `raw` (a path), with `lines` as its
+-- content (for the checklist counts). Nil when it is not a cached task.
+function M.context_for_path(raw, lines)
 	-- Completed statuses come from the cached filter-options; when the
 	-- cache has no flags yet, context falls back to config.completed_statuses.
 	local completed = ui.get_completed_statuses({ cached_only = true })

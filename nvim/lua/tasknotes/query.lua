@@ -178,7 +178,7 @@ M.find_tasks = function(query_or_filter, filter_fn)
 		title = "TaskNotes",
 		items = items,
 		format = ui.task_row_format,
-		preview = "file",
+		preview = ui.task_preview,
 		confirm = function(picker, item)
 			picker:close()
 			if item then
