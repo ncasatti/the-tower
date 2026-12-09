@@ -106,6 +106,7 @@ local win = vim.api.nvim_open_win(buf, false, { relative = "editor", row = 0, co
 local function preview_ctx(item)
 	local preview = { title = nil }
 	function preview:reset()
+		self.title = nil
 		vim.api.nvim_buf_clear_namespace(buf, -1, 0, -1)
 		vim.bo[buf].modifiable = true
 		vim.api.nvim_buf_set_lines(buf, 0, -1, false, {})
@@ -135,7 +136,12 @@ assert_true(text:find("Status", 1, true) ~= nil, "the preview shows the status r
 assert_true(text:find("Checklist", 1, true) ~= nil, "the preview counts the checklist from disk:\n" .. text)
 assert_true(text:find("q close", 1, true) == nil, "the preview has no panel key hints:\n" .. text)
 assert_true(text:find("plain body", 1, true) == nil and text:find("---", 1, true) == nil, "not the raw note")
-assert_true(ctx.preview.title == "Wait for tekiio", "the preview window is titled with the task")
+ctx.preview.title = "stale title"
+ui.task_preview(ctx)
+assert_true(
+	ctx.preview.title == nil,
+	"the preview border has no title (the header row already names the task): " .. vim.inspect(ctx.preview.title)
+)
 assert_true(#vim.api.nvim_buf_get_extmarks(buf, -1, 0, -1, {}) > 0, "the preview is highlighted")
 assert_true(file_previews == 0, "a task does not use the file preview")
 assert_true(vim.wo[win].fillchars:find("eob: ", 1, true) ~= nil, "no ~ filler lines below the panel")

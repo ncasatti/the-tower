@@ -95,7 +95,8 @@ function M.task_preview(ctx)
 	local item = ctx.item or {}
 	ctx.preview:reset()
 	if item.file and require("tasknotes.panel").render_preview(ctx.buf, item.file) then
-		ctx.preview:set_title(item.title or vim.fn.fnamemodify(item.file, ":t:r"))
+		-- No border title: the header row already names the task.
+		ctx.preview:set_title(nil)
 		ctx.preview:wo({
 			number = false,
 			relativenumber = false,
