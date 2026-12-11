@@ -72,6 +72,16 @@
   networking.networkmanager.wifi.backend = "iwd";
   networking.wireless.iwd.enable = true;
 
+  # --- WIFI: Realtek RTL8821CE (rtw88) power-save workaround ---
+  # Minutes after every boot the card drops off the PCIe bus: "failed to read
+  # ASPM, ret=-5", "failed to send h2c command", then a flood of "pci bus
+  # timeout, check dma status"; no networks are visible until reboot.
+  # Disable PCIe ASPM and deep LPS for this card only.
+  boot.extraModprobeConfig = ''
+    options rtw88_pci disable_aspm=1
+    options rtw88_core disable_lps_deep=1
+  '';
+
   # --- LOCALIZATION & CLOCK ---
   time.timeZone        = "America/Argentina/Cordoba";
   i18n.defaultLocale   = "en_US.UTF-8";
