@@ -7,6 +7,11 @@
     yazi
     starship
     qimgv
+    # Huge images (telescope TIFFs, 31000x21000): libvips streams by region,
+    # so `vips` converts/pyramids and `vipsdisp` views without loading the
+    # whole image into RAM. Measured on main: ~340 MB for a tiled pyramid.
+    vips
+    vipsdisp
     ripgrep
     fd
     gh
