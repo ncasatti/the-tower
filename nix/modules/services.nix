@@ -35,6 +35,9 @@
 
   # --- POWER MANAGEMENT ---
   services.power-profiles-daemon.enable = true;
+  # UPower: battery/power-source state over D-Bus. Noctalia's battery widget
+  # reads it; without the service the notebook shows no battery at all.
+  services.upower.enable = true;
 
   # --- BLUETOOTH ---
   hardware.bluetooth.enable = true;
