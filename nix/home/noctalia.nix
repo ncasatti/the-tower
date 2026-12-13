@@ -39,6 +39,12 @@ let
   '';
 in
 {
+  # MPRIS for mpv (hypr/scripts/utils/music.sh, videos): what mpv plays shows up
+  # in Noctalia's media widget and control-center media tab, with play/pause/next.
+  # ~/.config/mpv is otherwise unmanaged, so only this one file is linked.
+  xdg.configFile."mpv/scripts/mpris.so".source =
+    "${pkgs.mpvScripts.mpris}/share/mpv/scripts/mpris.so";
+
   programs.noctalia = {
     enable = true;
     systemd.enable = false; # started from hypr/configs/startup.lua

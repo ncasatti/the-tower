@@ -10,11 +10,10 @@ iDIR="$HOME/.config/swaync/icons"
 
 # Online Stations. Edit as required
 declare -A online_music=(
-  ["Radio 󰐹 - Easy Rock 96.3"]="https://radio-stations-philippines.com/easy-rock"
-  ["Radio 󰐹 - Shopping Classics 96.1"]="https://stream4.suenas.net/shoppingclassics"
-  ["Radio 󰐹 - Aspen 93.7"]="https://sslstream.online:7001/stream"
-  ["Radio 󰐹 - Rock And Pop 95.9"]="https://playerservices.streamtheworld.com/api/livestream-redirect/ROCKANDPOPAAC_SC"
+  # Probando en zen browser
   ["Playlist 󰲹 - RetroWave"]="https://youtube.com/playlist?list=PLL3BWakT7rqX86diD3PgBkY1cBncKFfnT&si=scxgSiiUk-DJsvRa"
+  ["Playlist 󰲹 | RetroTape - RetroRoom"]="https://youtube.com/playlist?list=PLb7eKBcY20J0&si=UOBpV1isnWC0lhsx"
+
   ["Playlist 󰲹 - Remixes Playlist"]="https://youtube.com/playlist?list=PLeqTkIUlrZXlSNn3tcXAa-zbo95j0iN-0"
   ["Playlist 󰲹 - Lo-Fi Rock"]="https://youtube.com/playlist?list=PLL3BWakT7rqX3at7Sot-9ZynNqK9LBThu&si=hRm9XKdjl3BwsjuY"
   ["Playlist 󰲹 - StarWars Epic Music"]="https://youtube.com/playlist?list=PL9PLUrw0CbcTK97xwPGVLs8EcZUIap54v&si=X87C_h0dCubTYLeG"
@@ -23,10 +22,16 @@ declare -A online_music=(
   ["Playlist 󰲹 - Symphonic Metal"]="https://youtube.com/playlist?list=PLL3BWakT7rqVs8s3ojHtxSzV_ZNFnBgIA&si=hy-4w4yk2S9-ZaO_"
   ["Playlist 󰲹 - Powerfull Score"]="https://youtube.com/playlist?list=PLL3BWakT7rqUlPBUUKzbHIMdCx5X7g76G&si=xHxRWZbYkB2p5Xkt"
   ["Playlist 󰲹 - Pirates of the Caribbean Score"]="https://youtube.com/playlist?list=PL263677A4D1B673E4&si=Inunh1JatIqQlwI-"
+
   ["Radio  | RetroWave Radio - ThePrimeThanatos"]="https://youtu.be/h-aqn3Lpur8"
   ["Radio  | Synthwave and Chillwave Radio"]="https://youtu.be/W-1azuktk9U"
   ["Radio  | Synthwave Radio - Lofi Girl"]="https://youtu.be/4xDzrJKXOOY"
-  ["Radio  | RetroTape - RetroRoom"]="https://youtu.be/C6cIkhd3IuE"
+#
+  # Classic Radio
+  ["Radio 󰐹 - Easy Rock 96.3"]="https://radio-stations-philippines.com/easy-rock"
+  ["Radio 󰐹 - Shopping Classics 96.1"]="https://stream4.suenas.net/shoppingclassics"
+  ["Radio 󰐹 - Aspen 93.7"]="https://sslstream.online:7001/stream"
+  ["Radio 󰐹 - Rock And Pop 95.9"]="https://playerservices.streamtheworld.com/api/livestream-redirect/ROCKANDPOPAAC_SC"
 )
 
 # Populate local_music array with files from music directory and subdirectories
@@ -39,6 +44,17 @@ populate_local_music() {
   done < <(find "$mDIR" -type f \( -iname "*.mp3" -o -iname "*.flac" -o -iname "*.wav" -o -iname "*.ogg" -o -iname "*.mp4" \))
 }
 
+# Picker: Noctalia's launcher (`noctalia dmenu`) when the shell is running,
+# rofi otherwise (e.g. the waybar/hyprlang rollback session).
+# Usage: menu <prompt> <rofi-config-name>   (items on stdin)
+menu() {
+  if [ -S "${XDG_RUNTIME_DIR}/noctalia-dmenu-${WAYLAND_DISPLAY:-wayland-1}.sock" ]; then
+    noctalia dmenu -p "$1"
+  else
+    rofi -i -dmenu -config "$HOME/.config/rofi/$2.rasi" -p "$1"
+  fi
+}
+
 # Function for displaying notifications
 notification() {
   notify-send -u normal -i "$iDIR/music.png" "Playing: $@"
@@ -49,7 +65,7 @@ play_local_music() {
   populate_local_music
 
   # Prompt the user to select a song
-  choice=$(printf "%s\n" "${filenames[@]}" | sort | rofi -i -dmenu -config ~/.config/rofi/config-rofi-Beats.rasi -p "Local Music")
+  choice=$(printf "%s\n" "${filenames[@]}" | sort | menu "Local Music" config-rofi-Beats)
 
   if [ -z "$choice" ]; then
     exit 1
@@ -79,7 +95,7 @@ shuffle_local_music() {
 
 # Main function for playing online music
 play_online_music() {
-  choice=$(printf "%s\n" "${!online_music[@]}" | sort | rofi -i -dmenu -config ~/.config/rofi/config-rofi-Beats.rasi -p "Online Music")
+  choice=$(printf "%s\n" "${!online_music[@]}" | sort | menu "Online Music" config-rofi-Beats)
 
   if [ -z "$choice" ]; then
     exit 1
@@ -101,7 +117,7 @@ play_online_music() {
 pkill mpv && notify-send -u low -i "$iDIR/music.png" "Music stopped" || {
 
   # Prompt the user to choose between local and online music
-  user_choice=$(printf "Play from Online Stations\nPlay from Music Folder\nShuffle Play from Music Folder" | rofi -dmenu -config ~/.config/rofi/config-rofi-Beats-menu.rasi -p "Select music source")
+  user_choice=$(printf "Play from Online Stations\nPlay from Music Folder\nShuffle Play from Music Folder" | menu "Select music source" config-rofi-Beats-menu)
 
   case "$user_choice" in
   "Play from Music Folder")
