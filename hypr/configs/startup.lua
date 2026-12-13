@@ -50,7 +50,7 @@ hl.on("hyprland.start", function()
   -- Rainbow borders
   hl.exec_cmd(scripts .. "/theme/rainbow-borders.sh &")
 
-  -- Starting hypridle to start hyprlock
+  -- hypridle: idle timeouts and lock before sleep via loginctl; Noctalia draws the lock
   hl.exec_cmd("hypridle &")
 
   -- Start pyprland daemon

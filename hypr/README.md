@@ -119,7 +119,7 @@ Kept but **not started** under Lua: waybar (`waybar/`, `scripts/theme/waybar-*.s
 ## Root-level configs
 
 - `hypridle.conf` — idle management (dpms through `scripts/system/dpms.sh`)
-- `hyprlock.conf` — lock screen
+- `hyprlock.conf` — kept, not used: the lock screen is Noctalia's (`CTRL+ALT+L` → `scripts/system/lock-screen.sh` → `noctalia msg session lock`; hypridle locks through `loginctl lock-session`, which Noctalia answers). hyprlock has no PAM service on these hosts.
 - `pyprland.toml` — pyprland (scratchpads, magnify)
 
 ## Scripts
