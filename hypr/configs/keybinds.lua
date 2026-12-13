@@ -7,6 +7,8 @@
 --   CTRL + ALT + V     panel-toggle clipboard    (clipboard history)
 --   CTRL + ALT + B     bar-toggle                (show/hide the bar)
 --   CTRL + ALT + W     panel-toggle wallpaper    (wallpaper picker)
+--   CTRL + ALT + C     panel-toggle control-center               (control center)
+--   CTRL + ALT + N     panel-toggle control-center notifications (notification history, DND)
 --   SUPER + tab        window-switcher           (was ags overview)
 local util = require("configs.util")
 
@@ -49,6 +51,8 @@ hl.bind(mod_shift .. " + B", hl.dsp.exec_cmd(scripts .. "/theme/change-blur.sh")
 local ctrl_alt = "CTRL + ALT"
 hl.bind(ctrl_alt .. " + B", hl.dsp.exec_cmd(noctalia .. "bar-toggle")) -- Toggle hide/show the Noctalia bar
 hl.bind(ctrl_alt .. " + W", hl.dsp.exec_cmd(noctalia .. "panel-toggle wallpaper")) -- Noctalia wallpaper picker
+hl.bind(ctrl_alt .. " + C", hl.dsp.exec_cmd(noctalia .. "panel-toggle control-center")) -- Noctalia control center
+hl.bind(ctrl_alt .. " + N", hl.dsp.exec_cmd(noctalia .. "panel-toggle control-center notifications")) -- Noctalia notifications tab
 hl.bind(ctrl_alt .. " + L", hl.dsp.exec_cmd(scripts .. "/system/lock-screen.sh"))
 hl.bind(ctrl_alt .. " + R", hl.dsp.exec_cmd(scripts .. "/system/refresh.sh")) -- Refresh
 hl.bind(super .. " + V", hl.dsp.exec_cmd("hyprshade toggle blue-light-vibrance-reading")) -- Vibrance

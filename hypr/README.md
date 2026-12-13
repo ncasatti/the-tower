@@ -79,11 +79,13 @@ Workspaces use key codes (`code:10`..`code:19`), so they work on any keyboard la
 | `CTRL + ALT + V` | Clipboard history |
 | `CTRL + ALT + W` | Wallpaper picker |
 | `CTRL + ALT + B` | Toggle the bar |
+| `CTRL + ALT + C` | Control center |
+| `CTRL + ALT + N` | Notifications (control center, notifications tab) |
 | `SUPER + tab` | Window switcher |
 
 All are `noctalia msg ...` calls in `keybinds.lua`.
 
-**Config layering** (`nix/home/noctalia.nix:6-11`): built-ins, `/etc/xdg`, then `~/.config/noctalia/*.toml` (the Nix base, read-only), then `~/.local/state/noctalia/settings.toml` (GUI changes, **wins**). If an edit to `noctalia.nix` seems ignored, look for a stale key in the state file. Desktop widgets and per-monitor wallpaper paths are GUI state only. Noctalia's idle/lock is off: hypridle is the only idle manager. `swaynotificationcenter` is no longer installed, so it cannot take the notifications D-Bus name.
+**Config layering** (`nix/home/noctalia.nix:6-11`): built-ins, `/etc/xdg`, then `~/.config/noctalia/*.toml` (the Nix base, read-only), then `~/.local/state/noctalia/settings.toml` (GUI changes, **wins**). If an edit to `noctalia.nix` seems ignored, look for a stale key in the state file. The base mirrors the GUI state of 2026-12-13 (theme, widgets, default wallpaper), so a new host starts with the same look; later GUI edits (theme colors) stay local to the host in the state file. Per-monitor wallpaper paths are GUI state only. Noctalia's idle/lock is off: hypridle is the only idle manager. `swaynotificationcenter` is no longer installed, so it cannot take the notifications D-Bus name.
 
 ## Theming flow
 
