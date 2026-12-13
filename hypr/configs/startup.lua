@@ -1,6 +1,6 @@
 -- Commands & apps executed at launch (port of startup.conf).
 -- exec-once = X  ->  hl.exec_cmd(X) inside the "hyprland.start" event, in order.
--- Entries are translated 1:1 from startup.conf (waybar/swaync/ags included).
+-- Entries are translated 1:1 from startup.conf, except waybar/swaync/ags, replaced by Noctalia.
 local util = require("configs.util")
 
 local scripts = util.scripts
@@ -36,10 +36,10 @@ hl.on("hyprland.start", function()
   hl.exec_cmd("systemctl --user start hyprpolkitagent.service")
 
   -- starup apps
-  hl.exec_cmd("waybar &")
+  -- Noctalia v5 shell (bar, launcher, notifications, wallpaper picker); its
+  -- base config is nix/home/noctalia.nix. Replaces waybar, swaync and ags.
+  hl.exec_cmd("noctalia")
   hl.exec_cmd("nm-applet --indicator &")
-  hl.exec_cmd("swaync &")
-  hl.exec_cmd("ags &")
   -- hl.exec_cmd("blueman-applet &")
   -- hl.exec_cmd("rog-control-center &")
 

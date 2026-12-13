@@ -31,6 +31,7 @@ in
     ../../home/activation.nix
     ../../home/xdg.nix
     ../../home/sioyek.nix
+    ../../home/noctalia.nix     # Noctalia v5 shell (started from hypr startup.lua)
     ../../home/polkit.nix
     ../../home/moonlight.nix    # Moonlight client + paired config
     ../../home/tidal-hifi.nix   # package + enforced settings (ADR-008)

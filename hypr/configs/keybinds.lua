@@ -1,9 +1,17 @@
 -- Default Keybinds (port of keybinds.conf)
 -- https://wiki.hypr.land/Configuring/Basics/Binds/
 -- Colemak layout: movement keys are n/e/i/u (left/down/right/up), see hypr/README.md.
+--
+-- Noctalia shell binds (`noctalia msg <command>`, v5.3.0; started in startup.lua):
+--   ALT + SPACE        panel-toggle launcher     (apps, /emo, /calc, /wall)
+--   CTRL + ALT + V     panel-toggle clipboard    (clipboard history)
+--   CTRL + ALT + B     bar-toggle                (show/hide the bar)
+--   CTRL + ALT + W     panel-toggle wallpaper    (wallpaper picker)
+--   SUPER + tab        window-switcher           (was ags overview)
 local util = require("configs.util")
 
 local scripts = util.scripts
+local noctalia = "noctalia msg "
 
 local mod = "ALT"
 local super = "SUPER"
@@ -39,26 +47,26 @@ hl.bind(mod_shift .. " + W", hl.dsp.exec_cmd(scripts .. "/theme/wallpaper-random
 hl.bind(mod_shift .. " + B", hl.dsp.exec_cmd(scripts .. "/theme/change-blur.sh")) -- Toggle blur settings
 
 local ctrl_alt = "CTRL + ALT"
-hl.bind(ctrl_alt .. " + B", hl.dsp.exec_cmd("pkill -SIGUSR1 waybar")) -- Toggle hide/show waybar
-hl.bind(ctrl_alt .. " + W", hl.dsp.exec_cmd(scripts .. "/theme/wallpaper-select.sh")) -- Select wallpaper to apply
+hl.bind(ctrl_alt .. " + B", hl.dsp.exec_cmd(noctalia .. "bar-toggle")) -- Toggle hide/show the Noctalia bar
+hl.bind(ctrl_alt .. " + W", hl.dsp.exec_cmd(noctalia .. "panel-toggle wallpaper")) -- Noctalia wallpaper picker
 hl.bind(ctrl_alt .. " + L", hl.dsp.exec_cmd(scripts .. "/system/lock-screen.sh"))
 hl.bind(ctrl_alt .. " + R", hl.dsp.exec_cmd(scripts .. "/system/refresh.sh")) -- Refresh
 hl.bind(super .. " + V", hl.dsp.exec_cmd("hyprshade toggle blue-light-vibrance-reading")) -- Vibrance
 hl.bind(super .. " + N", hl.dsp.exec_cmd("hyprshade toggle blue-light-vibrance-night")) -- Blue light filter
-hl.bind(super .. " + tab", hl.dsp.exec_cmd("pkill rofi || true && ags -t 'overview'"))
+hl.bind(super .. " + tab", hl.dsp.exec_cmd(noctalia .. "window-switcher")) -- Noctalia window switcher (was ags overview)
 
 -- ---------- Tools ----------
 hl.bind(super .. " + SHIFT + CTRL + P", hl.dsp.exec_cmd(scripts .. "/utils/screenshot.sh --area"))
 hl.bind(mod .. " + CTRL + Print", hl.dsp.exec_cmd(scripts .. "/utils/screenshot.sh --now"))
-hl.bind("CTRL + ALT + V", hl.dsp.exec_cmd(scripts .. "/settings/clip-manager.sh")) -- Clipboard Manager
+hl.bind("CTRL + ALT + V", hl.dsp.exec_cmd(noctalia .. "panel-toggle clipboard")) -- Noctalia clipboard history
 hl.bind(super .. " + R", hl.dsp.exec_cmd(scripts .. "/utils/htpc-remote.sh")) -- Control HTPC via Moonlight (Sunshine)
 
 -- ---------- Launchers ----------
--- Rofi
+-- Noctalia launcher (was rofi drun; emoji: /emo, calculator: /calc, wallpapers: /wall)
 -- keybinds.conf says `$altMod, SPACE` but $altMod is never defined: hyprlang kept
 -- the literal text and the modifier parser matched the "ALT" inside it, so the
 -- live bind is ALT+SPACE (hyprctl binds: modmask 8). Written explicitly here.
-hl.bind(mod .. " + SPACE", hl.dsp.exec_cmd("pkill rofi || rofi -show drun"))
+hl.bind(mod .. " + SPACE", hl.dsp.exec_cmd(noctalia .. "panel-toggle launcher"))
 -- Flare
 hl.bind(ctrl_alt .. " + SPACE", hl.dsp.exec_cmd(flare))
 

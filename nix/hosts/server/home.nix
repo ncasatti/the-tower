@@ -13,6 +13,7 @@
     ../../home/tmux.nix
     ../../home/gtk.nix
     ../../home/xdg.nix
+    ../../home/noctalia.nix     # Noctalia v5 shell (started from hypr startup.lua)
     ../../home/polkit.nix
     ../../home/activation.nix   # hy3 plugin load + wallust cache scaffold
     ../../home/tidal-hifi.nix   # stock package + enforced settings (ADR-008)
