@@ -56,6 +56,9 @@
     # Empty default; hosts override with lib.mkForce (see hosts/server/home.nix).
     ".config/hypr-host.conf".text = "# host-specific Hyprland overrides (none)\n";
 
+    # Lua counterpart (loaded last by hypr/hyprland.lua). Same override rule.
+    ".config/hypr-host.lua".text = "-- host-specific Hyprland overrides (none)\n";
+
     # --- Vesktop custom CSS (Brutalist Command theme) ---
     ".config/vesktop/custom.css" = { source = ../../vesktop/custom.css; };
   };

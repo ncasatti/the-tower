@@ -65,6 +65,10 @@ in
   home.file.".config/hypr/configs/monitors.local.conf".source =
     ../../../hypr/configs/hosts/main.conf;
 
+  # Lua engine counterpart (hypr/hyprland.lua requires configs.monitors_local).
+  home.file.".config/hypr/configs/monitors_local.lua".source =
+    ../../../hypr/configs/hosts/main.lua;
+
   # tidal-hifi: wrapped above, VA-API decode disabled (ADR-002)
   the-grid.tidal-hifi.package = tidal-hifi;
 

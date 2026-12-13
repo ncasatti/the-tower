@@ -17,4 +17,10 @@
   home.file.".config/hypr-nix-plugins.conf".text = ''
     plugin = ${pkgs.hyprlandPlugins.hy3}/lib/libhy3.so
   '';
+
+  # Lua counterpart, required by hypr/configs/plugins.lua (hyprland.lua engine).
+  # Lives inside ~/.config/hypr/ so `require("nix.plugins")` resolves it.
+  home.file.".config/hypr/nix/plugins.lua".text = ''
+    hl.plugin.load("${pkgs.hyprlandPlugins.hy3}/lib/libhy3.so")
+  '';
 }

@@ -38,6 +38,9 @@ cava.target = '~/.config/cava/config'
 hypr.template = 'colors-hyprland.conf'
 hypr.target = '~/.cache/hypr/wallust/wallust-hyprland.conf'
 
+hypr-lua.template = 'colors-hyprland.lua'
+hypr-lua.target = '~/.cache/hypr/wallust/wallust-hyprland.lua'
+
 rofi.template = 'colors-rofi.rasi'
 rofi.target = '~/.cache/hypr/wallust/colors-rofi.rasi'
 

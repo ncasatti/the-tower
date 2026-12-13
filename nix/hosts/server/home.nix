@@ -38,6 +38,10 @@
   home.file.".config/hypr/configs/monitors.local.conf".source =
     ../../../hypr/configs/hosts/server.conf;
 
+  # Lua engine counterpart (hypr/hyprland.lua requires configs.monitors_local).
+  home.file.".config/hypr/configs/monitors_local.lua".source =
+    ../../../hypr/configs/hosts/server.lua;
+
   # Extra packages specific to the server/HTPC
   home.packages = with pkgs; [
     xdg-user-dirs
@@ -60,5 +64,18 @@
 
     # Remote control is Sunshine (services.sunshine in htpc.nix) — a systemd
     # user service tied to the graphical session; no exec-once needed here.
+  '';
+
+  # Lua counterpart of hypr-host.conf (loaded last by hypr/hyprland.lua).
+  home.file.".config/hypr-host.lua".text = lib.mkForce ''
+    -- === HTPC host overrides (server) - loaded LAST by hypr/hyprland.lua ===
+
+    -- Re-assert Intel VA-API for anything spawned inside the session (mpv,
+    -- browsers, Sunshine's encoder). htpc.nix already sets this system-wide;
+    -- this is belt-and-suspenders for the Hyprland session env on an Intel box.
+    hl.env("LIBVA_DRIVER_NAME", "iHD")
+
+    -- Remote control is Sunshine (services.sunshine in htpc.nix) - a systemd
+    -- user service tied to the graphical session; no exec-once needed here.
   '';
 }
