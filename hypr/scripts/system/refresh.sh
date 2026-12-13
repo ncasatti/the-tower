@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # /* ---- 💫 https://github.com/JaKooLit 💫 ---- */  ##
-# Scripts for refreshing ags waybar, rofi, swaync, wallust
+# Refresh: Noctalia config, rainbow borders, hyprshade.
+# Noctalia replaced waybar/rofi/swaync/ags (started from hypr/configs/startup.lua),
+# so there is nothing to kill and relaunch any more: the shell reloads its config
+# in place (`noctalia msg config-reload`).
 
 SCRIPTSDIR=$HOME/.config/hypr/scripts
 
@@ -13,27 +16,10 @@ file_exists() {
     fi
 }
 
-# Kill already running processes
-_ps=(waybar rofi swaync ags)
-for _prs in "${_ps[@]}"; do
-    if pidof "${_prs}" >/dev/null; then
-        pkill "${_prs}"
-    fi
-done
-
-# quit ags
-ags -q
-
-sleep 0.3
-#Restart waybar
-waybar &
-
-# relaunch swaync
-sleep 0.5
-swaync > /dev/null 2>&1 &
-
-# relaunch ags
-ags &
+# Reload the running Noctalia instance (no-op if it is not running)
+if command -v noctalia >/dev/null 2>&1; then
+    noctalia msg config-reload >/dev/null 2>&1
+fi
 
 # Relaunching rainbow borders if the script exists
 if file_exists "${SCRIPTSDIR}/theme/rainbow-borders.sh"; then

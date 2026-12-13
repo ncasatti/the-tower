@@ -20,14 +20,23 @@
     #    which only exists under the LUA config manager. On a hyprlang
     #    config `hyprctl eval` prints "eval is only supported with the lua
     #    config manager" and exits 0 — so hyprshade reported success while
-    #    the shader was never applied (`set: false`). We switch the write to
-    #    `hyprctl keyword decoration:screen_shader <path>`, the hyprlang path
-    #    that works on both config managers.
+    #    the shader was never applied (`set: false`). Conversely `hyprctl
+    #    keyword` is rejected under Lua ("keyword can't work with non-legacy
+    #    parsers. Use eval.", HyprCtl.cpp dispatchKeyword, Hyprland 0.56.2),
+    #    so a plain eval->keyword swap only works on hyprlang. The patched
+    #    write tries `eval` first and, when its output says eval is
+    #    unsupported (hyprlang), falls back to
+    #    `hyprctl keyword decoration:screen_shader <path>`: works on both
+    #    config managers (we run the Lua config and keep the hyprlang one as
+    #    rollback until hyprlang is removed in 0.57).
+    #
+    # The READ fix needs no provider switch: `getoption decoration:screen_shader`
+    # (colon form) resolves on both (the Lua manager maps ':' to '.').
     #
     # Both bugs are still present in upstream main
     # (src/hyprshade/shader/hyprctl.py:75 and :92). Drop this override once a
-    # release ships the fixes, or once we migrate to a hyprland.lua config —
-    # at which point the write path can go back to `eval`.
+    # release ships the read fix; the write fallback can go once hyprlang is
+    # gone (0.57).
     hyprshade = prev.hyprshade.overridePythonAttrs (old: {
       postPatch = (old.postPatch or "") + ''
         python3 - <<'HYPRSHADE_PATCH_EOF'
@@ -36,29 +45,55 @@
         p = pathlib.Path("src/hyprshade/shader/hyprctl.py")
         lines = p.read_text().split("\n")
 
-        out, n_eval, n_cfg = [], 0, 0
-        for ln in lines:
-            if ln.strip() == '"eval",':
-                out.append(ln.replace('"eval"', '"keyword"'))
-                n_eval += 1
-            elif "hl.config({{ decoration = {{ screen_shader" in ln:
-                indent = ln[: len(ln) - len(ln.lstrip())]
-                out.append(indent + '"decoration:screen_shader",')
-                out.append(indent + "shader_path,")
-                n_cfg += 1
-            else:
-                out.append(ln)
-
+        # WRITE: keep upstream's `hyprctl eval` call, add a `keyword` fallback
+        # for the hyprlang config manager.
+        start = [i for i, ln in enumerate(lines) if ln.startswith("def set_screen_shader(")]
+        end = [i for i, ln in enumerate(lines) if ln.startswith("def clear_screen_shader(")]
+        assert len(start) == 1 and len(end) == 1, f"set/clear_screen_shader defs: {start} {end}"
+        block = lines[start[0] : end[0]]
+        n_eval = sum(1 for ln in block if ln.strip() == '"eval",')
+        n_cfg = sum(1 for ln in block if "hl.config({{ decoration = {{ screen_shader" in ln)
         # Fail the build if upstream ever reshapes these call sites, rather
         # than silently shipping an unpatched hyprshade.
         assert n_eval == 1, f"expected 1 hyprctl eval line, found {n_eval}"
         assert n_cfg == 1, f"expected 1 hl.config line, found {n_cfg}"
 
-        txt = "\n".join(out).replace(
-            '"decoration.screen_shader"', '"decoration:screen_shader"'
-        )
+        new_fn = [
+            "def set_screen_shader(shader_path: str) -> None:",
+            "    # Lua config manager: `eval`. hyprlang: `eval` only prints",
+            "    # 'eval is only supported with the lua config manager' (exit 0),",
+            "    # so fall back to `keyword`.",
+            "    try:",
+            "        res = subprocess.run(",
+            "            [",
+            '                "hyprctl",',
+            '                "eval",',
+            "                f\"hl.config({{ decoration = {{ screen_shader = '{lua_escape_str(shader_path)}' }} }})\",",
+            "            ],",
+            "            capture_output=True,",
+            "            check=True,",
+            '            encoding="utf-8",',
+            "        )",
+            '        if "eval is only supported" in f"{res.stdout}{res.stderr}":',
+            "            subprocess.run(",
+            '                ["hyprctl", "keyword", "decoration:screen_shader", shader_path],',
+            "                capture_output=True,",
+            "                check=True,",
+            '                encoding="utf-8",',
+            "            )",
+            "    except subprocess.CalledProcessError as e:",
+            "        raise HyprctlError(e) from e",
+            "",
+            "",
+        ]
+        lines[start[0] : end[0]] = new_fn
+
+        # READ: `decoration.screen_shader` -> `decoration:screen_shader`.
+        txt = "\n".join(lines)
+        assert txt.count('"decoration.screen_shader"') == 1, "expected 1 read-path option name"
+        txt = txt.replace('"decoration.screen_shader"', '"decoration:screen_shader"')
         p.write_text(txt)
-        print("hyprshade: hyprctl read+write paths patched")
+        print("hyprshade: hyprctl read path patched, write path eval->keyword fallback")
         HYPRSHADE_PATCH_EOF
       '';
     });
