@@ -105,12 +105,42 @@ play_online_music() {
 
   notification "$choice"
 
-  # Play the selected online music using mpv with audio-only format
-  # cookies-from-browser: authenticate against YouTube's bot check via Zen (firefox-based) session cookies
+  # Play audio-only. Anonymous first: with logged-in Zen cookies YouTube now
+  # answers "The page needs to be reloaded" (seen 2026-12-13, yt-dlp 2026.08.19).
+  # Only if mpv could not play the link (exit 2, e.g. a bot check) retry with
+  # the Zen cookies; a stop via pkill (exit 4) or a normal quit does not retry.
+  local rc=0
+  play_online "$link" || rc=$?
+  if [ "$rc" -eq 2 ]; then
+    local profile
+    profile=$(zen_profile_dir)
+    if [ -n "$profile" ]; then
+      notify-send -u low -i "$iDIR/music.png" "Retrying with Zen cookies"
+      play_online "$link" --ytdl-raw-options=cookies-from-browser="firefox:$profile"
+    fi
+  fi
+}
+
+# mpv for an online link; extra mpv options after the link.
+play_online() {
+  local link=$1
+  shift
   mpv --shuffle --vid=no --ytdl-format="bestaudio/best" \
-    --script-opts=ytdl_hook-ytdl_path=yt-dlp \
-    --ytdl-raw-options=cookies-from-browser="firefox:$HOME/.config/zen/x62pecz6.Default Profile" \
-    "$link"
+    --script-opts=ytdl_hook-ytdl_path=yt-dlp "$@" "$link"
+}
+
+# Zen's default profile dir from profiles.ini (its random prefix changes when
+# the profile is recreated, so never hardcode it). Empty if none is found.
+zen_profile_dir() {
+  local ini="$HOME/.config/zen/profiles.ini" path
+  [ -f "$ini" ] || return 0
+  path=$(awk -F= '/^\[/{p=""} /^Path=/{p=$2} /^Default=1/{if(p!=""){print p; exit}}' "$ini")
+  [ -z "$path" ] && path=$(awk -F= '/^Path=/{print $2; exit}' "$ini")
+  [ -z "$path" ] && return 0
+  case "$path" in
+  /*) echo "$path" ;;
+  *) echo "$HOME/.config/zen/$path" ;;
+  esac
 }
 
 # Check if an online music process is running and send a notification, otherwise run the main function
