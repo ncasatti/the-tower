@@ -78,6 +78,8 @@ Consequences:
 - `mkForce` the per-host `~/.config/hypr-host.conf` (see 4.4).
 
 ### 4.4 Hyprland per-host divergence (the tricky bit)
+> **Update:** Hyprland now runs the Lua config (`hypr/hyprland.lua`). The same scheme applies with Lua files: `hyprland.lua` loads `~/.config/hypr-host.lua` last (server override: `nix/hosts/server/home.nix`), and monitors come from `configs/hosts/<host>.lua` linked to `configs/monitors_local.lua`. The `.conf` names below describe the original design and the rollback tree; see `hypr/README.md`.
+
 `hypr/` is a single shared store-copy; `monitors.conf`/`startup.conf` are hardcoded
 for main. To diverge without duplicating the config:
 - Append one line to shared `hypr/hyprland.conf`: `source = $HOME/.config/hypr-host.conf`
@@ -89,11 +91,11 @@ for main. To diverge without duplicating the config:
 - Result: the server reuses the entire main look/feel; only the monitor + RDP launch differ.
 
 ## 5. Known warts (v1, cosmetic / follow-up)
-- Shared `startup.conf` autostarts `obsidian`, `ags`, `cliphist` and reloads the `hy3`
+- Shared `startup.conf` (legacy; now `startup.lua`, where `ags` is replaced by Noctalia) autostarts `obsidian`, `ags`, `cliphist` and reloads the `hy3`
   plugin. On the server these commands are absent → they log errors and no-op (Hyprland
   falls back to dwindle if `hy3` isn't loaded). Harmless; trim later if desired.
 - `LIBVA_DRIVER_NAME` via `environment.sessionVariables` — if it does not reach the
-  greetd session, set it in `hypr/configs/env.conf` instead.
+  greetd session, set it in `hypr/configs/env.lua` instead.
 - **TV-off resilience**: if the TV drops the HDMI link, Hyprland may lose its only
   output. Fallback: create a `HEADLESS-1` virtual output. Deferred until observed.
 - hypr-rdp is young (v0.1.3) — pin/watch the flake input.

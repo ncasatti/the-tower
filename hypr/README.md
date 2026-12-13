@@ -1,122 +1,144 @@
 # Hyprland Configuration
 
-Hyprland (Wayland tiling compositor) configuration for Arch Linux, managed via Nix Home Manager.
+Hyprland (Wayland tiling compositor) for the NixOS hosts `main`, `notebook` and `server`, written in **Lua** and managed by Home Manager. The shell (bar, launcher, notifications, wallpaper picker) is **Noctalia v5**.
 
 ## Overview
 
-- **Compositor:** Hyprland (Wayland)
+- **Compositor:** Hyprland, Lua config (`hyprland.lua`); hyprlang `.conf` tree kept only for rollback
+- **Shell:** Noctalia v5, base config in `nix/home/noctalia.nix`, started from `configs/startup.lua:41`
 - **Origin:** Heavily customized from JaKooLit's Hyprland dotfiles
-- **Management:** Nix Home Manager (symlinked from `~/.the-grid/the-tower/hypr/` to `~/.config/hypr/`)
+- **Management:** Home Manager symlinks `~/.the-grid/the-tower/hypr/` to `~/.config/hypr/`
 - **Keyboard Layout:** Colemak (movement: n=left, i=right, u=up, e=down)
 
-## Configuration Structure
+## Lua layout
 
-### Main Entry Point
+Hyprland loads `hyprland.lua` when it exists, instead of `hyprland.conf`. It `require`s one module per area, relative to `~/.config/hypr`, in this order (`hyprland.lua:8-22`):
 
-`hyprland.conf` sources modular configs from `configs/`:
+| Module | Purpose |
+|--------|---------|
+| `configs/settings.lua` | Input, animations, decorations, layout (`layout = "hy3"`, `settings.lua:88`) |
+| `configs/monitors_local.lua` | Per-host monitors, optional (symlink to `configs/hosts/<host>.lua`) |
+| `configs/workspaces.lua` | Workspace rules |
+| `configs/windows.lua` | Window and layer rules, opacity, floating |
+| `configs/env.lua` | GPU-agnostic environment variables (NVIDIA ones live in `nix/hosts/main/nvidia.nix`) |
+| `configs/startup.lua` | Autostart (`hl.on("hyprland.start", ...)`) |
+| `configs/laptop.lua` | Laptop binds (brightness, touchpad, lid) |
+| `configs/keybinds.lua` | Keyboard shortcuts (Colemak) |
+| `configs/plugins.lua` | Required first by `settings.lua:5`: loads `nix/plugins.lua` (hy3 store path) under `pcall` |
+| `configs/colors.lua` | Required by `settings.lua:13`: wallust palette, neutral fallback until wallust has run |
+| `configs/hy3.lua` | Required by `settings.lua:16`: hy3 options, skipped until the plugin is loaded |
+| `configs/util.lua` | Helpers: `util.home`, `util.scripts`, `optional_module`, `optional_file` |
 
-| File | Purpose |
-|------|---------|
-| `settings.conf` | Core settings: input, animations, decorations, hy3 plugin layout (current layout = `hy3`) |
-| `keybinds.conf` | Active keyboard shortcuts (Colemak layout) |
-| `keybinds-old.conf` | Legacy keybinds (kept for reference) |
-| `monitors.local.conf` | Per-host display configuration, linked from `configs/hosts/<host>.conf` |
-| `workspaces.conf` | Workspace rules |
-| `windows.conf` | Window rules, opacity, floating behavior |
-| `env.conf` | GPU-agnostic environment variables (Qt/GDK/Wayland/ozone/cursor only) |
-| `startup.conf` | Auto-start applications |
-| `startup-clingy.conf` | Alternate startup sequence (clingy launcher variant) |
-| `keybinds-clingy.conf` | Alternate keybinds using the clingy launcher |
-| `laptop.conf` | Laptop-specific binds (brightness, touchpad, lid) |
-| `hy3.conf` | hy3 plugin configuration |
-| `hosts/` | Per-host monitor configs (`main.conf`, `notebook.conf`, `server.conf`) |
+Last, `hyprland.lua:29` loads `~/.config/hypr-host.lua` (per-host tweaks; wins over the shared modules).
 
-### Root-Level Configs
+### Adding a bind, rule or startup entry
 
-- `hypridle.conf` — Idle management
-- `hyprlock.conf` — Lock screen configuration
-- `pyprland.toml` — Pyprland plugin config (scratchpads, magnify)
+```lua
+-- keybinds.lua: bind (options go last)
+hl.bind(super .. " + T", hl.dsp.exec_cmd(term))
+hl.bind(mod .. " + CTRL + n", hl.dsp.window.resize({ x = -100, y = 0, relative = true }), { repeating = true })
+
+-- windows.lua:23: window rule (layer rules: hl.layer_rule({ match = { namespace = "rofi" }, blur = true }))
+hl.window_rule({ name = "whatsapp-opacity", match = { class = "[Ww]hats[Dd]esk" }, opacity = opacity9 })
+
+-- startup.lua: inside the hyprland.start callback, in execution order
+hl.exec_cmd("nm-applet --indicator &")
+```
+
+### Per-host and generated files
+
+| File in `~/.config` | Comes from | Written by |
+|---------------------|------------|------------|
+| `hypr/configs/monitors_local.lua` | `hypr/configs/hosts/{main,notebook,server}.lua` | symlink in `nix/hosts/<host>/home.nix` |
+| `hypr-host.lua` | empty default `nix/home/dotfiles.nix:60`; server override (Intel VA-API) in `nix/hosts/server/home.nix` | Home Manager |
+| `hypr/nix/plugins.lua` | `hl.plugin.load("<store>/lib/libhy3.so")` | `nix/home/activation.nix:23` |
+| `~/.cache/hypr/wallust/wallust-hyprland.lua` | `wallust/templates/colors-hyprland.lua` | wallust (`wallust/wallust.toml:41-42`) |
+
+### hy3 plugin: two passes
+
+`hl.plugin.load()` only queues the plugin. Hyprland loads it after the first pass and re-runs the whole config. On pass one `hl.plugin.hy3` is nil and `plugin.hy3.*` keys would raise "unknown config key"; on pass two both exist. So `hy3.lua:18` returns early without the plugin and `keybinds.lua` wraps hy3 binds in `hy3_bind()`. Guard any new hy3 option or bind the same way.
 
 ## Key Modifiers
 
+Locals at the top of `configs/keybinds.lua`:
+
 | Modifier | Binding | Purpose |
 |----------|---------|---------|
-| `$mod` | ALT | Navigation, window management |
-| `$super` | SUPER | App launches, special functions |
-| `$ctrl_alt` | CTRL ALT | System functions |
-| `$mod_shift` | ALT SHIFT | Window manipulation |
+| `mod` | ALT | Navigation, window management |
+| `super` | SUPER | App launches, special functions |
+| `ctrl_alt` | CTRL + ALT | System functions |
+| `mod_shift` | ALT + SHIFT | Window manipulation |
 
-## Scripts Organization
+Workspaces use key codes (`code:10`..`code:19`), so they work on any keyboard layout.
 
-Scripts are organized by category in lowercase kebab-case:
+## Noctalia
 
-### `hardware/`
-Hardware controls and input management.
-- `brightness.sh` — Display brightness
-- `brightness-kbd.sh` — Keyboard brightness
-- `media-ctrl.sh` — Media playback control
-- `touchpad.sh` — Touchpad settings
-- `volume.sh` — Audio volume control
+| Bind | Does |
+|------|------|
+| `ALT + SPACE` | Launcher: apps, `/emo` emoji, `/calc` calculator, `/wall` wallpapers |
+| `CTRL + ALT + V` | Clipboard history |
+| `CTRL + ALT + W` | Wallpaper picker |
+| `CTRL + ALT + B` | Toggle the bar |
+| `SUPER + tab` | Window switcher |
 
-### `settings/`
-Dynamic configuration and runtime settings.
-- `change-layout.sh` — Change window layout
-- `clip-manager.sh` — Clipboard management
-- `refresh-no-waybar.sh` — Refresh without waybar
-- `switch-keyboard-layout.sh` — Toggle keyboard layout
+All are `noctalia msg ...` calls in `keybinds.lua`.
 
-### `system/`
-System operations and core functionality.
-- `airplane-mode.sh` — Toggle airplane mode
-- `autostart.sh` — Startup sequence
-- `kill-active-process.sh` — Terminate active window process
-- `lock-screen.sh` — Lock screen
-- `polkit.sh` — PolicyKit agent
-- `polkit-nixos.sh` — NixOS-specific PolicyKit (kept for future migration)
-- `portal-hyprland.sh` — XDG portal restart
-- `refresh.sh` — Main refresh: waybar, swaync, ags, hyprshade
-- `wlogout.sh` — Logout menu
+**Config layering** (`nix/home/noctalia.nix:6-11`): built-ins, `/etc/xdg`, then `~/.config/noctalia/*.toml` (the Nix base, read-only), then `~/.local/state/noctalia/settings.toml` (GUI changes, **wins**). If an edit to `noctalia.nix` seems ignored, look for a stale key in the state file. Desktop widgets and per-monitor wallpaper paths are GUI state only. Noctalia's idle/lock is off: hypridle is the only idle manager. `swaynotificationcenter` is no longer installed, so it cannot take the notifications D-Bus name.
 
-### `theme/`
-Theming, visuals, and wallpaper management.
-- `change-blur.sh`, `change-blur-2.sh`, `change-blur-3.sh` — Blur effect variants (pending consolidation)
-- `rainbow-borders.sh` — Rainbow border animation
-- `wallpaper-autochange.sh` — Auto-rotate wallpapers
-- `wallpaper-colors.sh` — Extract and apply wallpaper colors
-- `wallpaper-effects.sh` — Apply visual effects to wallpaper
-- `wallpaper-random.sh` — Set random wallpaper
-- `wallpaper-select.sh` — Interactive wallpaper selection
-- `wallpaper-set.sh` — Set a specific wallpaper explicitly
-- `waybar-cava.sh` — Waybar audio visualizer
-- `waybar-layout.sh` — Waybar layout switching
-- `waybar-styles.sh` — Waybar style management
+## Theming flow
 
-### `utils/`
-Utility scripts and miscellaneous tools.
-- `gamemode.sh` — Gaming mode toggle
-- `htpc-remote.sh` — HTPC remote control helper (used on `server`)
-- `music.sh` — Music player control
-- `screenshot.sh` — Screenshot capture
-- `sounds.sh` — Sound effects
-- `uptime-nixos.sh` — System uptime (NixOS-specific)
+1. Pick a wallpaper in the Noctalia picker (`CTRL+ALT+W` or `/wall`).
+2. Noctalia's `hooks.wallpaper_changed` (`noctalia.nix:86`) records the path in `~/.cache/hypr/`, runs `wallust run <wallpaper> -s`.
+3. wallust renders its templates (Hyprland Lua colors, kitty, rofi, ...).
+4. The hook runs `hyprctl reload`, since Hyprland caches the colors until reload.
+5. Modules read `$colorN` via `require("configs.colors")`.
 
-## Theming System
+Wallpapers live in `~/Pictures/wallpapers`; the legacy daemon is `awww` (formerly swww). `ALT+SHIFT+W` picks a random one via `wallpaper-random.sh`.
 
-Dynamic theming via wallust:
+`scripts/system/refresh.sh` (`CTRL+ALT+R`) no longer restarts waybar/swaync/ags: it runs `noctalia msg config-reload`, relaunches `rainbow-borders.sh` and toggles hyprshade.
 
-1. User selects wallpaper (`wallpaper-select.sh` or `wallpaper-random.sh`)
-2. `wallust` extracts color palette from image
-3. Colors written to `~/.cache/wallust/wallust-hyprland.conf`
-4. Colors sourced as `$color0` through `$color15`
-5. Applied to borders, waybar, rofi, kitty
+## Testing and live changes
+
+Verify without touching the session: run the **store** `Hyprland` binary of the pinned nixpkgs (`nix build --no-link --print-out-paths .#nixosConfigurations.main.pkgs.hyprland`, non-`-man` output) with `HOME` set to a scratch directory containing the assembled `.config/hypr` (repo files plus the generated `monitors_local.lua`, `nix/plugins.lua`, `hypr-host.lua`):
+
+```bash
+HOME=<scratch> <store>/bin/Hyprland --verify-config -c <scratch>/.config/hypr/hyprland.lua
+# -> config ok   |   settings.lua:52: unknown config key ...
+```
+
+Never use `-c` on the symlinked `~/.config/hypr` path: it resolves into the store and misses generated modules. Plugins are never loaded by the verifier, so `plugin.hy3.*` keys are unchecked.
+
+Under Lua, **`hyprctl keyword` is rejected**. Use `hyprctl eval '<lua>'` (until next reload) or `hyprctl dispatch "hl.dsp..."`; reload with `hyprctl reload`. Scripts source `scripts/lib/hyprctl-compat.sh` (`hypr_provider`, `hypr_apply`, `hypr_set`, `hypr_dispatch_lua`, `hypr_getopt`), which picks eval or keyword from `hyprctl status -j` so they work under Lua and on the hyprlang rollback. `touchpad.sh`, `gamemode.sh`, `change-layout.sh`, `change-blur.sh`, `dpms.sh` and the hyprshade overlay use it. `hyprctl eval` reports Lua errors as text with exit code 0.
+
+## Legacy hyprlang tree (rollback only)
+
+`hyprland.conf`, `configs/*.conf` (including `keybinds-old`, `keybinds-clingy`, `startup-clingy`, `hosts/*.conf`), `~/.config/hypr-host.conf` and `~/.config/hypr-nix-plugins.conf` are the old format, still deployed but not read while `hyprland.lua` exists. Hyprland drops `.conf` in 0.57; the tree stays until the Lua config is proven on all hosts. Rollback: remove `hyprland.lua`, then `hyprctl reload full-reset` or re-login.
+
+Also kept but **not started** under Lua: waybar (`waybar/`, `scripts/theme/waybar-*.sh`), swaync (`swaync/`) and the rofi menus (`rofi/`, `wallpaper-select.sh`, `clip-manager.sh`), so switching back stays possible. `startup.conf` still starts waybar and swaync on the rollback path.
+
+## Root-level configs
+
+- `hypridle.conf` — idle management (dpms through `scripts/system/dpms.sh`)
+- `hyprlock.conf` — lock screen
+- `pyprland.toml` — pyprland (scratchpads, magnify)
+
+## Scripts
+
+Lowercase kebab-case, grouped by function.
+
+- `hardware/`: `brightness.sh`, `brightness-kbd.sh`, `media-ctrl.sh`, `touchpad.sh`, `volume.sh`
+- `settings/`: `change-layout.sh`, `switch-keyboard-layout.sh`, `clip-manager.sh` (rofi, legacy), `refresh-no-waybar.sh` (legacy)
+- `system/`: `airplane-mode.sh`, `autostart.sh`, `dpms.sh`, `kill-active-process.sh`, `lock-screen.sh`, `polkit.sh`, `polkit-nixos.sh`, `portal-hyprland.sh`, `refresh.sh`, `wlogout.sh`
+- `theme/`: `change-blur.sh` (+ unreferenced `-2`, `-3`), `rainbow-borders.sh`, `wallpaper-{autochange,colors,effects,random,select,set}.sh`, `waybar-{cava,layout,styles}.sh` (waybar only)
+- `utils/`: `gamemode.sh`, `htpc-remote.sh` (server), `music.sh`, `screenshot.sh`, `sounds.sh`, `uptime-nixos.sh`
+- `lib/`: `hyprctl-compat.sh`
 
 ## Dependencies
 
-**Core tools:**
-swww, wallust, rofi, waybar, ags, swaync, hyprshade, cliphist, pyprland, hypridle, hyprlock, wl-clipboard
+noctalia, wallust, awww, hyprshade, cliphist, pyprland, hypridle, hyprlock, wl-clipboard. Only for the legacy path: waybar, swaync, rofi.
 
 ## Pending Cleanup
 
-- [ ] Merge three blur scripts (`change-blur.sh`, `change-blur-2.sh`, `change-blur-3.sh`) into one
-- [ ] Review and clean `keybinds-old.conf` (legacy from JaKooLit)
-- [ ] Audit `laptop.conf` for relevance
+- [ ] Merge the three blur scripts (`change-blur.sh`, `-2`, `-3`) into one
+- [ ] Remove the `.conf` tree and unused waybar/swaync/rofi pieces once the Lua config is proven
+- [ ] Audit `laptop.lua` for relevance

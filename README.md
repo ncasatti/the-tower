@@ -33,13 +33,13 @@ hosts that share a common Home Manager configuration and modular package definit
 
 The stack:
 
-- **Window Manager:** Hyprland (Wayland) — Hyprlock, Hypridle, Hyprpaper
+- **Window Manager:** Hyprland (Wayland, Lua config) — Hyprlock, Hypridle, awww, Noctalia shell
 - **Terminal & Shell:** Kitty + Fish + Starship + Tmux
 - **Editor:** Neovim (lazy.nvim, native LSP, Treesitter, Snacks)
 - **Utilities:** Yazi, Rofi, Lazygit, Ripgrep, FZF
 - **Theming:** GTK (Sweet-Ambar-Blue-Dark), icons (Qogir-dark), fonts (JetBrains Mono /
   3270 Nerd Font), Wallust color generation
-- **Wayland ecosystem:** Waybar, Sway Notification Center, hyprshade
+- **Wayland ecosystem:** Noctalia v5 (bar, launcher, notifications, wallpaper picker), hyprshade. Waybar and Sway Notification Center stay in the repo, not started.
 
 All configuration is declarative, modular, and version-controlled.
 
@@ -52,13 +52,13 @@ The root README orients; each module's own docs are the **source of truth** for 
 | Module | Entry point | Covers |
 |---|---|---|
 | **Neovim** | [nvim/README.md](nvim/README.md) | Colemak layout, native LSP (13 langs), Snacks UI, keybindings, TaskNotes, Python/Android — full doc index |
-| **Hyprland** | [hypr/README.md](hypr/README.md) | Modular Hyprland config, layouts, theming via Wallust, scripts, pyprland |
+| **Hyprland** | [hypr/README.md](hypr/README.md) | Lua Hyprland config (`hyprland.lua` + modules), Noctalia shell and binds, theming via Wallust, testing, scripts, pyprland; legacy `.conf` tree kept for rollback |
 | **Tmux** | [tmux/TMUX_KEYBINDINGS.md](tmux/TMUX_KEYBINDINGS.md) · [tmux/TMUX_PLUGINS.md](tmux/TMUX_PLUGINS.md) | Colemak tmux keybindings + plugin setup (TPM) |
 | **Swap architecture** | [docs/swap-architecture.md](docs/swap-architecture.md) | Two-layer swap (zram + randomEncryption), why static LUKS swap is a stage 1 bomb, fresh-install workflow |
 | **Kanata** (WIP) | [docs/kanata-remapper.md](docs/kanata-remapper.md) | Cross-platform keyboard remapper — opt-in scaffold, not yet active. `keyd` remains the live remapper. |
 | **Agent rules** | [CLAUDE.md](CLAUDE.md) · [AGENTS.md](AGENTS.md) | Repo architecture & rules for AI agents (Claude Code / OpenCode) |
 
-> The remaining config dirs (`kitty/`, `fish/`, `rofi/`, `waybar/`, `yazi/`, …) have no
+> The remaining config dirs (`kitty/`, `fish/`, `yazi/`, …) have no
 > standalone docs yet — they are plain config directories symlinked by `dotfiles.nix`.
 
 ---
@@ -81,10 +81,11 @@ The root README orients; each module's own docs are the **source of truth** for 
 │   └── modules/             # Reusable NixOS modules
 │
 ├── nvim/                    # Neovim config        → nvim/README.md
-├── hypr/                    # Hyprland             → hypr/README.md
+├── hypr/                    # Hyprland (hyprland.lua + configs/*.lua; .conf = rollback) → hypr/README.md
 ├── tmux/                    # Tmux                 → tmux/TMUX_KEYBINDINGS.md · TMUX_PLUGINS.md
-├── kitty/ fish/ rofi/ waybar/ yazi/ starship/      # plain config dirs (symlinked by dotfiles.nix)
-├── swaync/ wallust/ lazygit/ wezterm/ posting/
+├── kitty/ fish/ yazi/ starship/ wallust/            # plain config dirs (symlinked by dotfiles.nix)
+├── rofi/ waybar/ swaync/    # legacy shell pieces, kept but not started (Noctalia replaces them)
+├── lazygit/ wezterm/ posting/
 ├── keyd/                    # keyd remapper (current) → see nix/modules/services.nix
 ├── kanata/                  # kanata remapper (WIP)  → docs/kanata-remapper.md
 ├── hyprshade/ themes/ fonts/ cool-retro-term/
@@ -160,7 +161,7 @@ Test a host build without switching: `nixos-rebuild build --flake .#<target>`.
   See mount options in `storage.nix` (`noatime`, `lazytime`, `commit=60`,
   `errors=remount-ro`).
 - **NVIDIA on `main`** — host-scoped env vars (GBM, EGL, GLX) live in
-  `nix/hosts/main/nvidia.nix`. Shared `hypr/configs/env.conf` is GPU-agnostic.
+  `nix/hosts/main/nvidia.nix`. Shared `hypr/configs/env.lua` is GPU-agnostic.
 
 ### Swap architecture
 
@@ -206,8 +207,8 @@ lazy.nvim, native LSP across 13 languages, Treesitter, Snacks UI, **Colemak** na
 and an Obsidian/TaskNotes writing workflow.
 
 ### Hyprland — [hypr/README.md](hypr/README.md)
-Wayland compositor with a modular config, Hyprlock (lock), Hypridle (idle), Hyprpaper
-(wallpaper), and pyprland.
+Wayland compositor with a modular Lua config, Noctalia (shell), Hyprlock (lock), Hypridle
+(idle), awww (wallpaper daemon), and pyprland.
 
 ### Terminal & Shell — [tmux/TMUX_KEYBINDINGS.md](tmux/TMUX_KEYBINDINGS.md)
 Kitty (GPU-accelerated, 3270 Nerd Font Mono), Fish, Starship prompt, and Tmux with
