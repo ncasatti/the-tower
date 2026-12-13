@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # htpc-remote.sh — Stream and control the HTPC server (Sunshine) via Moonlight.
-# Bound to $super + R in configs/keybinds.conf. See docs/server-htpc-migration.md.
+# Bound to $super + R in configs/keybinds.lua. See docs/server-htpc-migration.md.
 #
 # One-time pairing (over Tailscale):
 #   moonlight pair the-grid-server

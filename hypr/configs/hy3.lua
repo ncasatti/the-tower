@@ -1,4 +1,4 @@
--- hy3 plugin configuration (port of hy3.conf)
+-- hy3 plugin configuration (was hy3.conf)
 -- i3/sway-style manual tiling with node-based window management
 -- Documentation: https://github.com/outfoxxed/hy3 (tag hl0.56.0)
 --

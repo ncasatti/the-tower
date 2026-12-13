@@ -4,7 +4,7 @@ Hyprland (Wayland tiling compositor) for the NixOS hosts `main`, `notebook` and 
 
 ## Overview
 
-- **Compositor:** Hyprland, Lua config (`hyprland.lua`); hyprlang `.conf` tree kept only for rollback
+- **Compositor:** Hyprland, Lua config (`hyprland.lua`); the old hyprlang `hyprland.conf` tree is removed (rollback = previous NixOS generation)
 - **Shell:** Noctalia v5, base config in `nix/home/noctalia.nix`, started from `configs/startup.lua:41`
 - **Origin:** Heavily customized from JaKooLit's Hyprland dotfiles
 - **Management:** Home Manager symlinks `~/.the-grid/the-tower/hypr/` to `~/.config/hypr/`
@@ -12,7 +12,7 @@ Hyprland (Wayland tiling compositor) for the NixOS hosts `main`, `notebook` and 
 
 ## Lua layout
 
-Hyprland loads `hyprland.lua` when it exists, instead of `hyprland.conf`. It `require`s one module per area, relative to `~/.config/hypr`, in this order (`hyprland.lua:8-22`):
+Hyprland loads `hyprland.lua` (the `.conf` tree is gone; `hyprlock.conf` and `hypridle.conf` stay hyprlang). It `require`s one module per area, relative to `~/.config/hypr`, in this order (`hyprland.lua:8-22`):
 
 | Module | Purpose |
 |--------|---------|
@@ -110,13 +110,11 @@ HOME=<scratch> <store>/bin/Hyprland --verify-config -c <scratch>/.config/hypr/hy
 
 Never use `-c` on the symlinked `~/.config/hypr` path: it resolves into the store and misses generated modules. Plugins are never loaded by the verifier, so `plugin.hy3.*` keys are unchecked.
 
-Under Lua, **`hyprctl keyword` is rejected**. Use `hyprctl eval '<lua>'` (until next reload) or `hyprctl dispatch "hl.dsp..."`; reload with `hyprctl reload`. Scripts source `scripts/lib/hyprctl-compat.sh` (`hypr_provider`, `hypr_apply`, `hypr_set`, `hypr_dispatch_lua`, `hypr_getopt`), which picks eval or keyword from `hyprctl status -j` so they work under Lua and on the hyprlang rollback. `touchpad.sh`, `gamemode.sh`, `change-layout.sh`, `change-blur.sh`, `dpms.sh` and the hyprshade overlay use it. `hyprctl eval` reports Lua errors as text with exit code 0.
+Under Lua, **`hyprctl keyword` is rejected**. Use `hyprctl eval '<lua>'` (until next reload) or `hyprctl dispatch "hl.dsp..."`; reload with `hyprctl reload`. Scripts source `scripts/lib/hyprctl-compat.sh` (`hypr_provider`, `hypr_apply`, `hypr_set`, `hypr_dispatch_lua`, `hypr_getopt`), which picks eval or keyword from `hyprctl status -j` so they work under Lua (the hyprlang branch is legacy). `touchpad.sh`, `gamemode.sh`, `change-layout.sh`, `change-blur.sh`, `dpms.sh` and the hyprshade overlay use it. `hyprctl eval` reports Lua errors as text with exit code 0.
 
-## Legacy hyprlang tree (rollback only)
+## Kept but not started
 
-`hyprland.conf`, `configs/*.conf` (including `keybinds-old`, `keybinds-clingy`, `startup-clingy`, `hosts/*.conf`), `~/.config/hypr-host.conf` and `~/.config/hypr-nix-plugins.conf` are the old format, still deployed but not read while `hyprland.lua` exists. Hyprland drops `.conf` in 0.57; the tree stays until the Lua config is proven on all hosts. Rollback: remove `hyprland.lua`, then `hyprctl reload full-reset` or re-login.
-
-Also kept but **not started** under Lua: waybar (`waybar/`, `scripts/theme/waybar-*.sh`), swaync (`swaync/`) and the rofi menus (`rofi/`, `wallpaper-select.sh`, `clip-manager.sh`), so switching back stays possible. `startup.conf` still starts waybar and swaync on the rollback path.
+Kept but **not started** under Lua: waybar (`waybar/`, `scripts/theme/waybar-*.sh`), swaync (`swaync/`) and the rofi menus (`rofi/`, `wallpaper-select.sh`, `clip-manager.sh`), so switching back stays possible.
 
 ## Root-level configs
 
@@ -142,5 +140,5 @@ noctalia, wallust, awww, hyprshade, cliphist, pyprland, hypridle, hyprlock, wl-c
 ## Pending Cleanup
 
 - [ ] Merge the three blur scripts (`change-blur.sh`, `-2`, `-3`) into one
-- [ ] Remove the `.conf` tree and unused waybar/swaync/rofi pieces once the Lua config is proven
+- [ ] Remove unused waybar/swaync/rofi pieces if the USER decides (the `.conf` tree is already removed)
 - [ ] Audit `laptop.lua` for relevance

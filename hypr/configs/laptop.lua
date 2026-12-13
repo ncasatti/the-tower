@@ -1,4 +1,4 @@
--- Laptop keys (port of laptop.conf): ASUS ROG / G15 extras and brightness.
+-- Laptop keys (was laptop.conf): ASUS ROG / G15 extras and brightness.
 -- This is an addendum to keybinds; it is loaded before them (same order as the .conf).
 local util = require("configs.util")
 

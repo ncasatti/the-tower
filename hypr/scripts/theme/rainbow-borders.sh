@@ -33,8 +33,8 @@ C15=$(hex_to_0x $COLOR15)
 # first color+angle pair and silently drops the rest. So this script can NOT set per-side gradients.
 #
 # Rainbow border is now configured directly in:
-#   hypr/configs/settings.conf  (general { col.active_border = ... per-color angles })
+#   hypr/configs/settings.lua  (general { col.active_border = ... per-color angles })
 # Animation: animation = borderangle, 1, 60, linear, loop  (in the animations block)
 #
 # This script is kept as a no-op stub for backwards compat (refresh.sh may call it).
-echo "[rainbow-borders] deprecated; rainbow border is configured in settings.conf" >&2
+echo "[rainbow-borders] deprecated; rainbow border is configured in settings.lua" >&2

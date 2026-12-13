@@ -1,4 +1,4 @@
--- Commands & apps executed at launch (port of startup.conf).
+-- Commands & apps executed at launch (was startup.conf).
 -- exec-once = X  ->  hl.exec_cmd(X) inside the "hyprland.start" event, in order.
 -- Entries are translated 1:1 from startup.conf, except waybar/swaync/ags, replaced by Noctalia.
 local util = require("configs.util")

@@ -61,12 +61,7 @@ in
   home.stateVersion  = "23.11";
 
   # --- Hyprland monitor layout (host-scoped, ADR-003) ---
-  # hyprland.conf sources configs/monitors.local.conf; we point it at this
-  # host's file. The shared configs/monitors.conf is no longer sourced.
-  home.file.".config/hypr/configs/monitors.local.conf".source =
-    ../../../hypr/configs/hosts/main.conf;
-
-  # Lua engine counterpart (hypr/hyprland.lua requires configs.monitors_local).
+  # hyprland.lua requires configs.monitors_local; we point it at this host's file.
   home.file.".config/hypr/configs/monitors_local.lua".source =
     ../../../hypr/configs/hosts/main.lua;
 

@@ -78,7 +78,7 @@ Consequences:
 - `mkForce` the per-host `~/.config/hypr-host.conf` (see 4.4).
 
 ### 4.4 Hyprland per-host divergence (the tricky bit)
-> **Update:** Hyprland now runs the Lua config (`hypr/hyprland.lua`). The same scheme applies with Lua files: `hyprland.lua` loads `~/.config/hypr-host.lua` last (server override: `nix/hosts/server/home.nix`), and monitors come from `configs/hosts/<host>.lua` linked to `configs/monitors_local.lua`. The `.conf` names below describe the original design and the rollback tree; see `hypr/README.md`.
+> **Update:** Hyprland now runs the Lua config (`hypr/hyprland.lua`). The same scheme applies with Lua files: `hyprland.lua` loads `~/.config/hypr-host.lua` last (server override: `nix/hosts/server/home.nix`), and monitors come from `configs/hosts/<host>.lua` linked to `configs/monitors_local.lua`. The `.conf` names below describe the original design (the `.conf` tree was removed); see `hypr/README.md`.
 
 `hypr/` is a single shared store-copy; `monitors.conf`/`startup.conf` are hardcoded
 for main. To diverge without duplicating the config:

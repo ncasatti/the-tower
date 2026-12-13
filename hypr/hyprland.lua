@@ -1,6 +1,5 @@
--- Hyprland entry point (Lua). Mirrors hyprland.conf: same modules, same order.
--- Hyprland 0.56 loads this file instead of hyprland.conf when it exists; delete
--- it (and run `hyprctl reload full-reset` or re-login) to roll back to the .conf.
+-- Hyprland entry point (Lua). It was hyprland.conf; the hyprlang tree is gone.
+-- Rollback is the previous NixOS generation.
 -- Modules are resolved relative to ~/.config/hypr (require("configs.x") ->
 -- configs/x.lua).
 

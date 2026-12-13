@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # hyprctl-compat.sh - make live-change scripts work under BOTH Hyprland config
-# providers (Lua, and the hyprlang rollback). Source it; do not execute it.
+# providers (Lua, and hyprlang). Source it; do not execute it.
 #
 #   source "$HOME/.config/hypr/scripts/lib/hyprctl-compat.sh"
 #

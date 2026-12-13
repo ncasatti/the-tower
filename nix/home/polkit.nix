@@ -6,7 +6,7 @@
 # prompts (pkexec, mounts, GParted, etc.) non-functional.
 #
 # Home Manager DEFINES the systemd user service; Hyprland STARTS it explicitly
-# from configs/startup.conf, since this session is launched via exec-once and
+# from configs/startup.lua, since this session is launched via exec-once and
 # never reaches graphical-session.target on its own.
 { ... }:
 

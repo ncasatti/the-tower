@@ -52,7 +52,7 @@ The root README orients; each module's own docs are the **source of truth** for 
 | Module | Entry point | Covers |
 |---|---|---|
 | **Neovim** | [nvim/README.md](nvim/README.md) | Colemak layout, native LSP (13 langs), Snacks UI, keybindings, TaskNotes, Python/Android — full doc index |
-| **Hyprland** | [hypr/README.md](hypr/README.md) | Lua Hyprland config (`hyprland.lua` + modules), Noctalia shell and binds, theming via Wallust, testing, scripts, pyprland; legacy `.conf` tree kept for rollback |
+| **Hyprland** | [hypr/README.md](hypr/README.md) | Lua Hyprland config (`hyprland.lua` + modules), Noctalia shell and binds, theming via Wallust, testing, scripts, pyprland; hyprlock/hypridle stay `.conf` |
 | **Tmux** | [tmux/TMUX_KEYBINDINGS.md](tmux/TMUX_KEYBINDINGS.md) · [tmux/TMUX_PLUGINS.md](tmux/TMUX_PLUGINS.md) | Colemak tmux keybindings + plugin setup (TPM) |
 | **Swap architecture** | [docs/swap-architecture.md](docs/swap-architecture.md) | Two-layer swap (zram + randomEncryption), why static LUKS swap is a stage 1 bomb, fresh-install workflow |
 | **Kanata** (WIP) | [docs/kanata-remapper.md](docs/kanata-remapper.md) | Cross-platform keyboard remapper — opt-in scaffold, not yet active. `keyd` remains the live remapper. |
@@ -81,7 +81,7 @@ The root README orients; each module's own docs are the **source of truth** for 
 │   └── modules/             # Reusable NixOS modules
 │
 ├── nvim/                    # Neovim config        → nvim/README.md
-├── hypr/                    # Hyprland (hyprland.lua + configs/*.lua; .conf = rollback) → hypr/README.md
+├── hypr/                    # Hyprland (hyprland.lua + configs/*.lua) → hypr/README.md
 ├── tmux/                    # Tmux                 → tmux/TMUX_KEYBINDINGS.md · TMUX_PLUGINS.md
 ├── kitty/ fish/ yazi/ starship/ wallust/            # plain config dirs (symlinked by dotfiles.nix)
 ├── rofi/ waybar/ swaync/    # legacy shell pieces, kept but not started (Noctalia replaces them)

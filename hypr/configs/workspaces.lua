@@ -1,4 +1,4 @@
--- Workspace rules (port of workspaces.conf)
+-- Workspace rules (was workspaces.conf)
 -- https://wiki.hypr.land/Configuring/Basics/Workspace-Rules/
 
 local m1 = "DP-1"

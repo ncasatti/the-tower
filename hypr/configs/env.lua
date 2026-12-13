@@ -1,4 +1,4 @@
--- Environment variables (port of env.conf)
+-- Environment variables (was env.conf)
 
 -- environment-variables
 hl.env("CLUTTER_BACKEND", "wayland")

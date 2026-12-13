@@ -1,4 +1,4 @@
--- Default Keybinds (port of keybinds.conf)
+-- Default Keybinds (was keybinds.conf)
 -- https://wiki.hypr.land/Configuring/Basics/Binds/
 -- Colemak layout: movement keys are n/e/i/u (left/down/right/up), see hypr/README.md.
 --
