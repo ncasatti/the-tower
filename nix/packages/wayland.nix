@@ -13,7 +13,6 @@
     wl-clipboard
     hyprshade
     awww
-    swaynotificationcenter
     wallust
     wf-recorder
   ];

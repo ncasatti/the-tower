@@ -28,9 +28,9 @@ let
     mkdir -p "$cache"
     echo "$wp" > "$cache/wallpaper-path"
     ln -sf "$wp" "$cache/current-wallpaper"
-    wallust run "$wp" -s
+    ${pkgs.wallust}/bin/wallust run "$wp" -s
     # new $colorN values are cached by Hyprland until a reload
-    command -v hyprctl >/dev/null && hyprctl reload || true
+    ${pkgs.hyprland}/bin/hyprctl reload || true
   '';
 in
 {
