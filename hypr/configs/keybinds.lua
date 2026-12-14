@@ -59,6 +59,19 @@ hl.bind(super .. " + V", hl.dsp.exec_cmd("hyprshade toggle blue-light-vibrance-r
 hl.bind(super .. " + N", hl.dsp.exec_cmd("hyprshade toggle blue-light-vibrance-night")) -- Blue light filter
 hl.bind(super .. " + tab", hl.dsp.exec_cmd(noctalia .. "window-switcher")) -- Noctalia window switcher (was ags overview)
 
+-- ---------- Media keys (Noctalia: changes the value and shows its OSD) ----------
+-- These lived only in the never-sourced keybinds-old.conf, so the keys did
+-- nothing. locked = work on the lockscreen too; repeating = hold to repeat.
+hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd(noctalia .. "volume-up"), { locked = true, repeating = true })
+hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd(noctalia .. "volume-down"), { locked = true, repeating = true })
+hl.bind("XF86AudioMute", hl.dsp.exec_cmd(noctalia .. "volume-mute"), { locked = true })
+hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd(noctalia .. "mic-mute"), { locked = true })
+hl.bind("XF86AudioPlay", hl.dsp.exec_cmd(noctalia .. "media toggle"), { locked = true })
+hl.bind("XF86AudioPause", hl.dsp.exec_cmd(noctalia .. "media toggle"), { locked = true })
+hl.bind("XF86AudioNext", hl.dsp.exec_cmd(noctalia .. "media next"), { locked = true })
+hl.bind("XF86AudioPrev", hl.dsp.exec_cmd(noctalia .. "media previous"), { locked = true })
+hl.bind("XF86AudioStop", hl.dsp.exec_cmd(noctalia .. "media stop"), { locked = true })
+
 -- ---------- Tools ----------
 hl.bind(super .. " + SHIFT + CTRL + P", hl.dsp.exec_cmd(scripts .. "/utils/screenshot.sh --area"))
 hl.bind(mod .. " + CTRL + Print", hl.dsp.exec_cmd(scripts .. "/utils/screenshot.sh --now"))
