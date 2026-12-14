@@ -9,13 +9,16 @@ local UserConfigs = util.home .. "/.config/hypr/UserConfigs"
 -- for disabling Touchpad. hyprctl devices to get device name.
 local Touchpad_Device = "asue1209:00-04f3:319f-touchpad"
 
-hl.bind("xf86KbdBrightnessDown", hl.dsp.exec_cmd(scriptsDir .. "/hardware/brightness-kbd.sh --dec"), { repeating = true }) -- Keyboard brightness Down
-hl.bind("xf86KbdBrightnessUp", hl.dsp.exec_cmd(scriptsDir .. "/hardware/brightness-kbd.sh --inc"), { repeating = true }) -- Keyboard brightness up
+-- Brightness keys go through Noctalia: it changes the value (screen via logind
+-- SetBrightness, no sysfs permissions needed) and shows its OSD.
+local noctalia = "noctalia msg "
+hl.bind("xf86KbdBrightnessDown", hl.dsp.exec_cmd(noctalia .. "keyboard-backlight-down"), { locked = true, repeating = true }) -- Keyboard brightness Down
+hl.bind("xf86KbdBrightnessUp", hl.dsp.exec_cmd(noctalia .. "keyboard-backlight-up"), { locked = true, repeating = true }) -- Keyboard brightness up
 hl.bind("xf86Launch1", hl.dsp.exec_cmd("rog-control-center")) -- ASUS Armory crate button
 hl.bind("xf86Launch3", hl.dsp.exec_cmd("asusctl led-mode -n")) -- FN+F4 Switch keyboard RGB profile
 hl.bind("xf86Launch4", hl.dsp.exec_cmd("asusctl profile -n")) -- FN+F5 change of fan profiles (Quite, Balance, Performance)
-hl.bind("xf86MonBrightnessDown", hl.dsp.exec_cmd(scriptsDir .. "/hardware/brightness.sh --dec"), { repeating = true })
-hl.bind("xf86MonBrightnessUp", hl.dsp.exec_cmd(scriptsDir .. "/hardware/brightness.sh --inc"), { repeating = true })
+hl.bind("xf86MonBrightnessDown", hl.dsp.exec_cmd(noctalia .. "brightness-down"), { locked = true, repeating = true })
+hl.bind("xf86MonBrightnessUp", hl.dsp.exec_cmd(noctalia .. "brightness-up"), { locked = true, repeating = true })
 hl.bind("xf86TouchpadToggle", hl.dsp.exec_cmd(scriptsDir .. "/hardware/touchpad.sh")) -- disable touchpad
 
 -- Screenshot keybindings for Asus G15 (no PrinSrc button)

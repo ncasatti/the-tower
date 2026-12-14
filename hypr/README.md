@@ -83,6 +83,7 @@ Workspaces use key codes (`code:10`..`code:19`), so they work on any keyboard la
 | `CTRL + ALT + N` | Notifications (control center, notifications tab) |
 | `SUPER + tab` | Window switcher |
 | Media keys (`XF86Audio*`) | Volume up/down/mute, mic mute, play/pause, next, previous, stop, with Noctalia's OSD; also on the lockscreen |
+| Brightness keys (`XF86MonBrightness*`, `XF86KbdBrightness*`, `laptop.lua`) | Screen and keyboard backlight up/down via Noctalia, with OSD |
 
 All are `noctalia msg ...` calls in `keybinds.lua`.
 
