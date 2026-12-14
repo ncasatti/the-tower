@@ -43,15 +43,6 @@ local function color_hl(prefix, value, color)
 	return ui.ensure_color_hl(prefix, value, color)
 end
 
--- Normalizes a date field to YYYY-MM-DD (the API may send a full ISO
--- timestamp).
-local function short_date(value)
-	if type(value) ~= "string" or value == "" then
-		return nil
-	end
-	local date = value:match("^(%d%d%d%d%-%d%d%-%d%d)")
-	return date or value
-end
 
 -- The task's title: the API record's title, falling back to the filename.
 local function task_title(ctx)
@@ -115,7 +106,7 @@ local function build_lines(ctx)
 	-- one line, drawn right above the progress footer.
 	local meta = {}
 	for _, pair in ipairs({ { "sched", "scheduled", task.scheduled }, { "due", "due", task.due } }) do
-		local date = short_date(pair[3])
+		local date = util.date_text(pair[3])
 		if date then
 			if #meta > 0 then
 				meta[#meta + 1] = chunk(" · ")

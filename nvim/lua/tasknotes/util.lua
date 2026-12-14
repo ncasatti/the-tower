@@ -24,6 +24,30 @@ function M.get_days_until(date_str)
 	return days
 end
 
+-- The time of day of a timed date ("2026-12-23T16:00" -> "16:00"), or nil
+-- for a plain date.
+function M.date_time(value)
+	if type(value) ~= "string" then
+		return nil
+	end
+	return value:match("^%d%d%d%d%-%d%d%-%d%dT(%d%d:%d%d)")
+end
+
+-- A due/scheduled date as shown in the panel and the card: the day, plus
+-- the time of day when the date has one ("2026-12-23 16:00"). Nil when
+-- empty or missing.
+function M.date_text(value)
+	if type(value) ~= "string" or value == "" then
+		return nil
+	end
+	local date = value:match("^(%d%d%d%d%-%d%d%-%d%d)")
+	if not date then
+		return value
+	end
+	local time = M.date_time(value)
+	return time and (date .. " " .. time) or date
+end
+
 -- The days-left label of one date, worded as in the pickers and menus,
 -- plus its highlight. `kind` is "due" or "scheduled".
 -- @return string|nil label (no leading space; nil without a valid date), string highlight group
@@ -50,12 +74,17 @@ end
 
 -- Renders the due/scheduled suffix for a task row plus the highlight to use.
 -- Faithful to the legacy strings; adds an emphasis hl for urgent dates.
--- A valid due date wins over scheduled.
+-- A valid due date wins over scheduled. A timed date adds its time of day
+-- inside the label: "(9d until due · 16:00)".
 -- @return string suffix (leading space, or ""), string highlight group
 function M.due_info(due, scheduled)
 	for _, pair in ipairs({ { "due", due }, { "scheduled", scheduled } }) do
 		local label, hl = M.date_label(pair[1], pair[2])
 		if label then
+			local time = M.date_time(pair[2])
+			if time then
+				label = label:sub(1, -2) .. " · " .. time .. ")"
+			end
 			return " " .. label, hl
 		end
 	end

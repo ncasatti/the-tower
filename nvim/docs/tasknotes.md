@@ -228,7 +228,9 @@ What the card shows:
   Each date carries its days left, worded and colored as in the pickers
   and menus (`DUE TODAY`, `Nd OVERDUE`, `Nd until due`, `Sched: Today`,
   `Nd ago`, `Nd until sched`). The line is omitted when the task has
-  neither dates nor tags.
+  neither dates nor tags. A date with a time of day (`due: 2026-12-23T16:00`)
+  shows it everywhere: `due 2026-12-23 16:00` in the card and the panel
+  (and its subtask rows), `(9d until due · 16:00)` in the search rows.
 - **Progress** — `subtasks done/total · checklist done/total`. The
   checklist counts the body of the note only (frontmatter excluded), in
   all five states (see the panel's Checklist section).

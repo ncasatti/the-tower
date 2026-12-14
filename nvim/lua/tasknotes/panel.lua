@@ -93,14 +93,6 @@ local function seg(text, hl, optional)
 	return { text = text, hl = hl, optional = optional }
 end
 
--- Normalizes a date field to YYYY-MM-DD (the API sends full ISO
--- timestamps for dateCreated / dateModified).
-local function short_date(value)
-	if type(value) ~= "string" or value == "" then
-		return nil
-	end
-	return value:match("^(%d%d%d%d%-%d%d%-%d%d)") or value
-end
 
 -- Minutes as `1h 26m` / `45m`. Returns nil for zero minutes.
 local function fmt_minutes(minutes)
@@ -486,8 +478,8 @@ local function build_rows(ctx, opts)
 			priority_labels[priority] or priority,
 			color_hl("TaskNotesPriority", priority, priority_colors[priority])
 		)
-		property("Scheduled", "scheduled", short_date(task.scheduled))
-		property("Due", "due", short_date(task.due))
+		property("Scheduled", "scheduled", util.date_text(task.scheduled))
+		property("Due", "due", util.date_text(task.due))
 		-- The projects are wiki links: show their names, not the raw
 		-- links. The value sent on edit is untouched.
 		property("Projects", "projects", join_links(task.projects))
@@ -523,8 +515,8 @@ local function build_rows(ctx, opts)
 			if sub.priority then
 				segments[#segments + 1] = seg("  " .. (priority_labels[sub.priority] or sub.priority), "Comment", true)
 			end
-			local scheduled = short_date(sub.scheduled)
-			local due = short_date(sub.due)
+			local scheduled = util.date_text(sub.scheduled)
+			local due = util.date_text(sub.due)
 			if scheduled then
 				segments[#segments + 1] = seg("  sched " .. scheduled, "Comment", true)
 			end
